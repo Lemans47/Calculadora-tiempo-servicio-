@@ -1,7 +1,7 @@
 /* Service worker: la app funciona sin conexión una vez abierta. */
-const VERSION = 'dan121-v4';
+const VERSION = 'dan121-v5';
 const SHELL = [
-  '/', '/index.html', '/calc.js', '/manifest.webmanifest',
+  '/', '/calc.js', '/manifest.webmanifest',
   '/icons/icon-192.png', '/icons/icon-512.png', '/icons/icon-maskable-512.png',
   '/icons/apple-touch-icon.png', '/icons/favicon-32.png', '/icons/icon.svg'
 ];
@@ -27,8 +27,8 @@ self.addEventListener('fetch', (e) => {
   if (req.mode === 'navigate') {
     e.respondWith(
       fetch(req)
-        .then((res) => { const copy = res.clone(); caches.open(VERSION).then((c) => c.put('/index.html', copy)); return res; })
-        .catch(() => caches.match('/index.html'))
+        .then((res) => { const copy = res.clone(); caches.open(VERSION).then((c) => c.put('/', copy)); return res; })
+        .catch(() => caches.match('/'))
     );
     return;
   }
