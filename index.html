@@ -110,12 +110,17 @@ header.top .sub { color: var(--muted); max-width: 60ch; margin-top: 6px; }
 .fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .field { display: grid; gap: 4px; min-width: 0; }
 .field.full { grid-column: 1 / -1; }
+.fields.fecha-hora { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
 label, .label { font-size: 0.78rem; font-weight: 600; color: var(--muted); letter-spacing: 0.02em; }
 .hint { font-size: 0.78rem; color: var(--muted); }
 input[type="date"], input[type="time"], input[type="text"], select, textarea {
   width: 100%; min-width: 0; background: var(--surface-2); border: 1px solid var(--line); border-radius: 7px;
   padding: 8px 10px; font-family: var(--f-mono); font-size: 0.95rem;
 }
+/* Safari (iPhone) dibuja la fecha con estilo nativo e ignora width: 100%, invadiendo el campo
+   vecino; sin apariencia nativa respeta el ancho. min-height evita que se encoja vacía. */
+input[type="date"] { -webkit-appearance: none; appearance: none; display: block; max-width: 100%; min-height: 44px; }
+input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
 textarea { font-size: 0.8rem; min-height: 110px; resize: vertical; }
 input:hover, select:hover, textarea:hover { border-color: var(--muted); }
 
@@ -292,7 +297,7 @@ details.backup[open] summary { margin-bottom: 10px; }
         <button type="button" class="btn ghost small" id="btn-nuevo">Nuevo PSV</button>
       </div>
 
-      <div class="fields">
+      <div class="fields fecha-hora">
         <div class="field">
           <label for="f-fecha">Fecha de presentación</label>
           <input type="date" id="f-fecha" required>
