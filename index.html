@@ -137,7 +137,8 @@ input:hover, select:hover, textarea:hover { border-color: var(--muted); }
 .leg .n { font-family: var(--f-mono); font-size: 0.78rem; color: var(--muted); text-align: right; }
 .leg input[type="text"] { text-transform: uppercase; padding: 7px 6px; }
 .hhmm { text-align: center; letter-spacing: 0.04em; }
-.hhmm.bad { border-color: var(--fail); background: var(--fail-bg); }
+.hhmm.bad, .dur.bad { border-color: var(--fail); background: var(--fail-bg); }
+.dur { letter-spacing: 0.04em; }
 .leg-day .warn, .fin-day .warn { color: var(--fail); font-family: var(--f-body); font-weight: 600; }
 .leg-day { grid-column: 2 / 6; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-family: var(--f-mono); font-size: 0.76rem; color: var(--muted); margin-top: -2px; }
 .leg-day:empty { display: none; }
@@ -326,12 +327,13 @@ details.backup[open] summary { margin-bottom: 10px; }
         </div>
         <div class="field">
           <label for="f-prev">Servicio previo (h:mm)</label>
-          <input type="text" id="f-prev" inputmode="numeric" placeholder="0:00">
-          <span class="hint">Se suma al PSV · (b)(1)(vii)</span>
+          <input type="text" id="f-prev" inputmode="numeric" maxlength="5" autocomplete="off" class="dur" placeholder="0:00">
+          <span class="hint">Otro servicio asignado justo antes de la presentación (p. ej. traslado o reserva). Se suma al PSV · (b)(1)(vii). Vacío si no hubo.</span>
         </div>
         <div class="field full">
           <label for="f-mando">Horas al mando de controles por piloto (h:mm, opcional)</label>
-          <input type="text" id="f-mando" inputmode="numeric" placeholder="—">
+          <input type="text" id="f-mando" inputmode="numeric" maxlength="5" autocomplete="off" class="dur" placeholder="h:mm">
+          <span class="hint">Tiempo que un mismo piloto estuvo a los mandos en este PSV. Máximo 8:00 y no más que el TV · 121.1. Escribe solo números: 6 = 6:00, 130 = 1:30, 0645 = 6:45.</span>
         </div>
       </div>
 
@@ -643,12 +645,39 @@ details.backup[open] summary { margin-bottom: 10px; }
     else if (dg.length === 3) el.value = '0' + dg[0] + ':' + dg.slice(1);
     else el.value = dg.slice(0, 2) + ':' + dg.slice(2);
   }
+  /* Campos de duración (h:mm): con teclado numérico no hay ":", así que los dos últimos dígitos son
+     los minutos (130 = 1:30, 0645 = 6:45) y uno o dos dígitos son horas completas (6 = 6:00). */
+  function formatearDuracion(el, final) {
+    var v = el.value;
+    if (!final) {
+      if (/^\d{0,2}:\d{0,2}$/.test(v)) return;
+      var d = v.replace(/\D/g, '').slice(0, 4);
+      el.value = d.length > 2 ? d.slice(0, -2) + ':' + d.slice(-2) : d;
+      return;
+    }
+    var m = /^(\d{1,2}):(\d{1,2})$/.exec(v);
+    if (!m) {
+      var dg = v.replace(/\D/g, '').slice(0, 4);
+      if (!dg) { el.value = ''; return; }
+      m = dg.length <= 2 ? [null, dg, '0'] : [null, dg.slice(0, -2), dg.slice(-2)];
+    }
+    if (+m[2] > 59) return; // queda marcado como inválido
+    el.value = String(+m[1]) + ':' + ('0' + +m[2]).slice(-2);
+  }
+  function tipoCampo(el) {
+    if (!el.classList) return null;
+    if (el.classList.contains('hhmm')) return formatearHora;
+    if (el.classList.contains('dur')) return formatearDuracion;
+    return null;
+  }
   $('form').addEventListener('input', function (e) {
-    if (e.target.classList && e.target.classList.contains('hhmm')) formatearHora(e.target, false);
+    var f = tipoCampo(e.target);
+    if (f) f(e.target, false);
   }, true);
   $('form').addEventListener('focusout', function (e) {
-    if (e.target.classList && e.target.classList.contains('hhmm')) {
-      formatearHora(e.target, true);
+    var f = tipoCampo(e.target);
+    if (f) {
+      f(e.target, true);
       setTimeout(actualizar, 0); // después del cambio de foco, para marcar formatos inválidos
     }
   });
@@ -657,6 +686,10 @@ details.backup[open] summary { margin-bottom: 10px; }
     var entrada = leerFormulario();
     if (D.secuencia) renderDias(entrada);
     var errs = [];
+    ['f-prev', 'f-mando'].forEach(function (id) {
+      var el = $(id);
+      marcar(el, el !== document.activeElement && isNaN(parseDur(el.value)));
+    });
     if (isNaN(entrada.servicioPrevio)) errs.push('El servicio previo debe tener el formato h:mm.');
     if (entrada.alMando !== null && isNaN(entrada.alMando)) errs.push('Las horas al mando deben tener el formato h:mm.');
     var s = D.construir(entrada);
