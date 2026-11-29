@@ -119,15 +119,16 @@ input[type="date"], input[type="time"], input[type="text"], select, textarea {
 textarea { font-size: 0.8rem; min-height: 110px; resize: vertical; }
 input:hover, select:hover, textarea:hover { border-color: var(--muted); }
 
-.seg { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.seg { display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
 .seg input { position: absolute; opacity: 0; pointer-events: none; }
 .seg label { padding: 8px 10px; text-align: center; cursor: pointer; color: var(--muted); font-size: 0.86rem; background: var(--surface-2); }
-.seg label:last-of-type { border-left: 1px solid var(--line); }
+.seg label + input + label { border-left: 1px solid var(--line); }
 .seg input:checked + label { background: var(--accent); color: var(--accent-ink); }
 .seg input:focus-visible + label { outline: 2px solid var(--focus); outline-offset: -2px; }
 .seg small { display: block; font-size: 0.72rem; opacity: 0.85; }
 
 .check { font-weight: 400; color: var(--ink); letter-spacing: 0; font-size: 0.9rem; display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; align-items: start; }
+.check:has(input:disabled) { opacity: 0.5; }
 .check input { margin-top: 4px; width: 16px; height: 16px; accent-color: var(--accent); }
 .check span { font-size: 0.9rem; }
 .check .hint { grid-column: 2; }
@@ -301,12 +302,14 @@ details.backup[open] summary { margin-bottom: 10px; }
           <input type="text" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="hh:mm" class="hhmm" id="f-pres" required>
         </div>
         <div class="field full">
-          <span class="label">Jornada</span>
-          <div class="seg" role="radiogroup" aria-label="Jornada">
-            <input type="radio" name="jornada" id="j-ord" value="ordinaria" checked>
-            <label for="j-ord">Ordinaria<small>PSV 12 h · TV 8 h</small></label>
-            <input type="radio" name="jornada" id="j-esp" value="especial">
-            <label for="j-esp">Especial<small>PSV 20 h · reforzada</small></label>
+          <span class="label">Tripulación de vuelo · 121.605(b)(1)(i)</span>
+          <div class="seg" role="radiogroup" aria-label="Tripulación de vuelo">
+            <input type="radio" name="pilotos" id="p-2" value="2" checked>
+            <label for="p-2">2 pilotos<small>PSV&nbsp;12&nbsp;h · TV&nbsp;8&nbsp;h</small></label>
+            <input type="radio" name="pilotos" id="p-3" value="3">
+            <label for="p-3">3 pilotos<small>PSV&nbsp;18&nbsp;h · TV&nbsp;12&nbsp;h</small></label>
+            <input type="radio" name="pilotos" id="p-4" value="4">
+            <label for="p-4">4 pilotos<small>PSV&nbsp;20&nbsp;h · TV&nbsp;16&nbsp;h</small></label>
           </div>
         </div>
       </div>
@@ -340,12 +343,12 @@ details.backup[open] summary { margin-bottom: 10px; }
       <label class="check" for="f-min">
         <input type="checkbox" id="f-min" checked>
         <span>Tripulación de vuelo mínima</span>
-        <span class="hint">Activa la reducción de 30 min de TV por cada aterrizaje sobre 5.</span>
+        <span class="hint">Activa la reducción de 30 min de TV por cada aterrizaje sobre 5. Solo con 2 pilotos.</span>
       </label>
       <label class="check" for="f-cont">
         <input type="checkbox" id="f-cont">
         <span>Contingencia: meteorología, emergencia médica, MEL o seguridad</span>
-        <span class="hint">Permite extender la jornada ordinaria de 12 a 14 h si el PSV tiene dos o más vuelos y no toca el período 21:00–06:00.</span>
+        <span class="hint">Solo con 2 pilotos: permite extender el PSV de 12 a 14 h si tiene dos o más vuelos y no toca el período 21:00–06:00.</span>
       </label>
 
       <div class="actions">
@@ -417,7 +420,7 @@ details.backup[open] summary { margin-bottom: 10px; }
     <div class="table-wrap">
       <table>
         <thead>
-          <tr><th>Estado</th><th>Fecha</th><th>Servicio</th><th>Ruta</th><th class="num">PSV</th><th class="num">TV</th><th class="num">Ldg</th><th class="num">Noche</th><th>Jornada</th><th></th></tr>
+          <tr><th>Estado</th><th>Fecha</th><th>Servicio</th><th>Ruta</th><th class="num">PSV</th><th class="num">TV</th><th class="num">Ldg</th><th class="num">Noche</th><th>Tripulación</th><th></th></tr>
         </thead>
         <tbody id="reg-body"></tbody>
       </table>
@@ -445,8 +448,9 @@ details.backup[open] summary { margin-bottom: 10px; }
   <section class="panel criteria">
     <h2 style="color:var(--ink)">Criterios aplicados</h2>
     <ul>
-      <li><strong>PSV:</strong> desde la presentación hasta el término indicado. Jornada ordinaria 12 h; especial 20 h. Con contingencia y dos o más vuelos se admite 14 h, salvo que alguna parte del PSV caiga entre 21:00 y 06:00 o se haya iniciado en ese horario.</li>
-      <li><strong>TV:</strong> suma de tramos entre calzos. En jornada ordinaria 8 h, menos 30 min por cada aterrizaje sobre 5 si la tripulación es mínima.</li>
+      <li><strong>PSV:</strong> desde la presentación hasta el término indicado. Según la tabla de 121.605(b)(1)(i): 2 pilotos 12 h, 3 pilotos 18 h, 4 pilotos 20 h. Solo con 2 pilotos, con contingencia y dos o más vuelos, se admite la extensión de 2 h (14 h, (a)(8)). No procede si el PSV se inició entre 21:00 y 06:00 ((b)(1)(iii)) ni si toca ese período, porque la restricción nocturna de 2 pilotos es de 12 h ((b)(1)(i)).</li>
+      <li><strong>Servicio previo:</strong> un período de servicio (actividad asignada por el operador, ajena al vuelo) seguido de un PSV: la suma de ambos no puede superar el límite del PSV ((b)(1)(vii)).</li>
+      <li><strong>TV:</strong> suma de tramos entre calzos. 2 pilotos 8 h, 3 pilotos 12 h, 4 pilotos 16 h. Con 2 pilotos y tripulación mínima, se descuentan 30 min por cada aterrizaje sobre 5. Cada piloto, máximo 8 h al mando de los controles.</li>
       <li><strong>Período nocturno:</strong> porcentaje del tramo 21:00–06:00 cubierto por el PSV. Tras un PSV que supera el 50 %, solo se admite un segundo PSV nocturno consecutivo, de hasta 50 %. Se consideran consecutivos si no hay un día calendario libre entre ambos.</li>
       <li><strong>Acumulados:</strong> el TV de un tramo que cruza la medianoche se reparte entre ambos días. 34 h en cualquier ventana de 5 días; 68 h cuando la actividad dura de 6 a 10 días seguidos; 100 h por mes, 270 h por trimestre y 1.000 h por año calendario.</li>
       <li><strong>Días de labores:</strong> cada día calendario que toca un período de servicio. Hasta 5 días seguidos exigen 2 días de descanso; de 6 a 10 días, 4 días.</li>
@@ -540,7 +544,7 @@ details.backup[open] summary { margin-bottom: 10px; }
       presentacion: $('f-pres').value,
       fin: $('f-fin').value,
       tramos: tramos,
-      jornada: $('j-esp').checked ? 'especial' : 'ordinaria',
+      pilotos: $('p-4').checked ? 4 : $('p-3').checked ? 3 : 2,
       tripulacionMinima: $('f-min').checked,
       contingencia: $('f-cont').checked,
       servicioPrevio: parseDur($('f-prev').value) || 0,
@@ -553,8 +557,9 @@ details.backup[open] summary { margin-bottom: 10px; }
     $('f-fecha').value = e.fecha || '';
     $('f-pres').value = e.presentacion || '';
     $('f-fin').value = e.fin || '';
-    $('j-esp').checked = e.jornada === 'especial';
-    $('j-ord').checked = e.jornada !== 'especial';
+    var np = +e.pilotos || (e.jornada === 'especial' ? 4 : 2); // registros antiguos: jornada
+    if (!D.TRIPULACION[np]) np = 2;
+    $('p-' + np).checked = true;
     $('f-min').checked = e.tripulacionMinima !== false;
     $('f-cont').checked = !!e.contingencia;
     $('f-prev').value = e.servicioPrevioTxt != null ? e.servicioPrevioTxt : (e.servicioPrevio ? durTxt(e.servicioPrevio) : '');
@@ -682,7 +687,15 @@ details.backup[open] summary { margin-bottom: 10px; }
     }
   });
 
+  // Reducción por aterrizajes y extensión por contingencia solo existen con 2 pilotos (121.605(b)(1)(i)).
+  function ajustarTripulacion() {
+    var reforzada = !$('p-2').checked;
+    if (reforzada) $('f-cont').checked = false;
+    $('f-min').disabled = $('f-cont').disabled = reforzada;
+  }
+
   function actualizar() {
+    ajustarTripulacion();
     var entrada = leerFormulario();
     if (D.secuencia) renderDias(entrada);
     var errs = [];
@@ -841,7 +854,7 @@ details.backup[open] summary { margin-bottom: 10px; }
           '<td class="num mono">' + hm(s.tv) + '</td>' +
           '<td class="num mono">' + s.aterrizajes + '</td>' +
           '<td class="num mono">' + Math.round(s.nochePct * 100) + '%</td>' +
-          '<td>' + (s.jornada === 'especial' ? 'Especial' : 'Ordinaria') + (s.contingencia ? ' · cont.' : '') + '</td>' +
+          '<td>' + s.pilotos + ' pilotos' + (s.contingencia ? ' · cont.' : '') + '</td>' +
           '<td>' + botones(e.id) + '</td></tr>';
       }).join('');
     }
@@ -901,7 +914,7 @@ details.backup[open] summary { margin-bottom: 10px; }
 
   function nuevoDesde(prev) {
     var f = prev && prev.fecha ? D.diaISO(D.dia(D.parseFecha(prev.fecha)) + 1) : new Date().toISOString().slice(0, 10);
-    escribirFormulario({ fecha: f, presentacion: '', fin: '', tramos: [{}], jornada: 'ordinaria', tripulacionMinima: true });
+    escribirFormulario({ fecha: f, presentacion: '', fin: '', tramos: [{}], pilotos: 2, tripulacionMinima: true });
   }
 
   $('btn-nuevo').addEventListener('click', function () {
@@ -998,7 +1011,7 @@ details.backup[open] summary { margin-bottom: 10px; }
   /* ---------- ejemplo ---------- */
   function cargarEjemplo() {
     var L = function (o, d, s, l) { return { origen: o, destino: d, salida: s, llegada: l }; };
-    var base = { jornada: 'ordinaria', tripulacionMinima: true, contingencia: false, servicioPrevio: 0, alMando: null };
+    var base = { pilotos: 2, tripulacionMinima: true, contingencia: false, servicioPrevio: 0, alMando: null };
     var ej = [
       { fecha: '2026-11-02', presentacion: '05:30', fin: '13:05', tramos: [L('SCL', 'CJC', '06:30', '08:40'), L('CJC', 'SCL', '09:25', '11:30'), L('SCL', 'LSC', '12:00', '12:50')] },
       { fecha: '2026-11-03', presentacion: '06:15', fin: '15:20', tramos: [L('LSC', 'SCL', '07:15', '08:05'), L('SCL', 'IQQ', '09:00', '11:30'), L('IQQ', 'SCL', '12:15', '14:50')] },

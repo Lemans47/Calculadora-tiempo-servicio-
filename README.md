@@ -1,6 +1,6 @@
 # Calculadora DAN 121 — Tiempos de servicio
 
-Calculadora de **Tiempo de Vuelo (TV)**, **Período de Servicio de Vuelo (PSV)** y **períodos de descanso** de tripulantes de vuelo, según la DAN 121 (Ed. 3), secciones 121.1 y 121.605 (a) y (b).
+Calculadora de **Tiempo de Vuelo (TV)**, **Período de Servicio de Vuelo (PSV)** y **períodos de descanso** de tripulantes de vuelo, según la DAN 121 (Ed. 3, Enm. 7, abril 2025), secciones 121.1 y 121.605 (a) y (b).
 
 ## Publicar en Vercel
 
@@ -29,10 +29,10 @@ Guarda cada servicio en el **registro** para calcular los acumulados. El registr
 
 | Control | Límite | Referencia |
 |---|---|---|
-| PSV jornada ordinaria | 12 h (14 h con contingencia, ≥2 vuelos y sin tocar 21:00–06:00) | 121.605(b)(2)(i)(A), (a)(8), (b)(1)(ii) |
-| PSV jornada especial | 20 h | 121.605(b)(2)(i)(A) |
+| PSV según tripulación | 2 pilotos 12 h · 3 pilotos 18 h · 4 pilotos 20 h | 121.605(b)(1)(i) |
+| Extensión (solo 2 pilotos) | 14 h con contingencia y ≥2 vuelos; no si se inició entre 21:00 y 06:00 ni si toca ese período (restricción nocturna 12 h) | 121.605(a)(8), (b)(1)(i), (b)(1)(iii) |
 | Servicio previo + PSV | ≤ límite del PSV | 121.605(b)(1)(vii) |
-| TV por PSV (ordinaria) | 8 h, −30 min por aterrizaje sobre 5 (tripulación mínima) | 121.605(b)(2)(i)(A), (ii) |
+| TV por PSV | 2 pilotos 8 h · 3 pilotos 12 h · 4 pilotos 16 h; con 2 pilotos y tripulación mínima, −30 min por aterrizaje sobre 5 | 121.605(b)(1)(i), (b)(2)(ii) |
 | Horas al mando de controles | 8 h | 121.1 |
 | PSV nocturnos consecutivos | tras uno >50 % del período nocturno, solo un segundo de ≤50 % | 121.605(b)(1)(v) |
 | TV en 5 días consecutivos | 34 h | 121.605(b)(2)(i)(B) |

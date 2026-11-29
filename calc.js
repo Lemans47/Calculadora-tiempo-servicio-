@@ -17,10 +17,10 @@
   var DIA = 24 * H;
 
   var LIMITES = {
-    psvOrdinaria: 12 * H,          // 121.605(b)(2)(i)(A)
-    psvExtendida: 14 * H,          // 121.605(a)(8)
-    psvEspecial: 20 * H,           // 121.605(b)(2)(i)(A)
-    tvOrdinaria: 8 * H,            // 121.605(b)(2)(i)(A)
+    psvOrdinaria: 12 * H,          // 121.605(b)(1)(i) y (b)(2)(i)(A)
+    psvExtendida: 14 * H,          // 121.605(a)(8): 12 h + 2 h de extensión
+    psvEspecial: 20 * H,           // 121.605(b)(1)(i) y (b)(2)(i)(A)
+    tvOrdinaria: 8 * H,            // 121.605(b)(1)(i) y (b)(2)(i)(A)
     alMando: 8 * H,                // 121.1 Horas de vuelo al mando de controles
     tv5dias: 34 * H,               // (b)(2)(i)(B)
     tv10dias: 68 * H,              // (b)(2)(i)(C)
@@ -37,6 +37,21 @@
     diasContinuosMax: 10,
     umbralAviso: 0.9               // se avisa al llegar al 90 % de un límite
   };
+
+  /* 121.605(b)(1)(i): límites según la tripulación de vuelo.
+     Solo la de 2 pilotos admite extensión (2 h) y tiene restricción nocturna (12 h). */
+  var TRIPULACION = {
+    2: { psv: 12 * H, tv: 8 * H, extension: 2 * H, restriccionNocturna: 12 * H },
+    3: { psv: 18 * H, tv: 12 * H, extension: 0, restriccionNocturna: null },
+    4: { psv: 20 * H, tv: 16 * H, extension: 0, restriccionNocturna: null }
+  };
+
+  // Registros antiguos guardaban 'jornada' ordinaria/especial: especial equivale a 4 pilotos (PSV 20 h).
+  function pilotosDe(entrada) {
+    var p = +entrada.pilotos;
+    if (TRIPULACION[p]) return p;
+    return entrada.jornada === 'especial' ? 4 : 2;
+  }
 
   /* ---------- utilidades de tiempo ---------- */
 
@@ -109,7 +124,7 @@
    * entrada = {
    *   id, fecha:'YYYY-MM-DD', presentacion:'HH:MM', fin:'HH:MM' (opcional),
    *   tramos:[{ origen, destino, salida:'HH:MM', llegada:'HH:MM' }],
-   *   jornada:'ordinaria'|'especial', tripulacionMinima:bool,
+   *   pilotos:2|3|4 (antes jornada:'ordinaria'|'especial'), tripulacionMinima:bool,
    *   contingencia:bool, servicioPrevio:minutos, alMando:minutos (opcional)
    * }
    * Las horas son correlativas: si una hora es menor que la anterior se asume
@@ -182,7 +197,8 @@
       tv: piernas.reduce(function (a, p) { return a + p.duracion; }, 0),
       aterrizajes: piernas.length,
       esVuelo: piernas.length > 0,
-      jornada: entrada.jornada === 'especial' ? 'especial' : 'ordinaria',
+      pilotos: pilotosDe(entrada),
+      jornada: pilotosDe(entrada) === 2 ? 'ordinaria' : 'especial',
       tripulacionMinima: entrada.tripulacionMinima !== false,
       contingencia: !!entrada.contingencia,
       servicioPrevio: Math.max(0, +entrada.servicioPrevio || 0),
@@ -313,60 +329,54 @@
 
     /* --- PSV --- */
     if (s.esVuelo) {
-      var limitePSV, detallePSV;
-      if (s.jornada === 'especial') {
-        limitePSV = LIMITES.psvEspecial;
-        detallePSV = 'Jornada especial: PSV máximo de 20 horas.';
-      } else {
-        limitePSV = LIMITES.psvOrdinaria;
-        detallePSV = 'Jornada ordinaria: PSV máximo de 12 horas.';
-        if (s.contingencia) {
+      var trip = TRIPULACION[s.pilotos];
+      var limitePSV = trip.psv, refPSV = '121.605(b)(1)(i)';
+      var detallePSV = s.pilotos + ' pilotos: PSV máximo de ' + trip.psv / H + ' horas.';
+      if (s.contingencia) {
+        if (!trip.extension) {
+          detallePSV += ' La tabla de (b)(1)(i) no contempla extensión para ' + s.pilotos + ' pilotos.';
+        } else {
           var motivos = [];
-          if (s.aterrizajes < 2) motivos.push('el PSV debe comprender dos o más vuelos');
-          if (s.inicioNocturno) motivos.push('el PSV se inició entre las 21:00 y las 06:00 (b)(1)(ii)');
-          else if (s.nocheTotal > 0) motivos.push('parte del PSV cae en el período nocturno 21:00–06:00 (a)(8)');
+          if (s.aterrizajes < 2) motivos.push('el PSV debe comprender dos o más vuelos (a)(8)');
+          if (s.inicioNocturno) motivos.push('el PSV se inició entre las 21:00 y las 06:00 (b)(1)(iii)');
+          else if (s.nocheTotal > 0) motivos.push('el PSV toca el período nocturno 21:00–06:00, cuya restricción nocturna es de ' + trip.restriccionNocturna / H + ' horas (b)(1)(i)');
           if (motivos.length) {
             detallePSV += ' No procede la extensión a 14 h: ' + motivos.join('; ') + '.';
           } else {
-            limitePSV = LIMITES.psvExtendida;
-            detallePSV = 'Extensión por contingencia aplicable: máximo 14 horas. Requiere registro de las razones con firma del Piloto al Mando (b)(1)(vi).';
+            limitePSV = trip.psv + trip.extension;
+            refPSV = '121.605(a)(8)';
+            detallePSV = 'Extensión por contingencia aplicable: máximo ' + limitePSV / H + ' horas. Requiere registro de las razones con firma del Piloto al Mando (b)(1)(vi).';
           }
         }
       }
       var totalPSV = s.psv + s.servicioPrevio;
       var est = estado(totalPSV, limitePSV);
-      if (est === 'ok' && s.jornada === 'ordinaria' && totalPSV > LIMITES.psvOrdinaria) est = 'atencion';
+      if (est === 'ok' && totalPSV > trip.psv) est = 'atencion';
       if (s.servicioPrevio > 0) {
         detallePSV += ' Se suma el período de servicio previo de ' + hm(s.servicioPrevio) + ' (b)(1)(vii).';
       }
       controles.push({
         id: 'psv', grupo: 'psv', titulo: s.servicioPrevio > 0 ? 'Servicio previo + PSV' : 'Período de Servicio de Vuelo',
-        ref: s.jornada === 'especial' ? '121.605(b)(2)(i)(A)' : (limitePSV === LIMITES.psvExtendida ? '121.605(a)(8)' : '121.605(b)(2)(i)(A)'),
-        valor: totalPSV, limite: limitePSV, estado: est, detalle: detallePSV
+        ref: refPSV, valor: totalPSV, limite: limitePSV, estado: est, detalle: detallePSV
       });
 
       /* --- TV del PSV --- */
-      if (s.jornada === 'ordinaria') {
-        var reduccion = 0;
-        var exceso = Math.max(0, s.aterrizajes - LIMITES.aterrizajesSinReduccion);
-        if (s.tripulacionMinima) reduccion = exceso * LIMITES.reduccionPorAterrizaje;
-        var limiteTV = LIMITES.tvOrdinaria - reduccion;
-        var detTV = s.aterrizajes + (s.aterrizajes === 1 ? ' aterrizaje' : ' aterrizajes') + '. ';
-        if (reduccion > 0) detTV += 'Se descuentan 30 min por cada aterrizaje sobre 5 (−' + hm(reduccion) + ') por ser tripulación mínima.';
-        else if (exceso > 0) detTV += 'No se aplica la reducción por aterrizajes: no es tripulación mínima.';
-        else detTV += 'Hasta 5 aterrizajes no hay reducción.';
-        controles.push({
-          id: 'tv', grupo: 'psv', titulo: 'Tiempo de vuelo (entre calzos)',
-          ref: reduccion > 0 ? '121.605(b)(2)(ii)' : '121.605(b)(2)(i)(A)',
-          valor: s.tv, limite: limiteTV, estado: estado(s.tv, limiteTV), detalle: detTV
-        });
-      } else {
-        controles.push({
-          id: 'tv', grupo: 'psv', titulo: 'Tiempo de vuelo (entre calzos)',
-          ref: '121.605(b)(2)(i)(A)', valor: s.tv, limite: null, estado: 'info',
-          detalle: 'En jornada especial el TV es el que resulte dentro del PSV de 20 h. Cada piloto no puede superar 8 h al mando de los controles.'
-        });
-      }
+      var reduccion = 0;
+      var exceso = Math.max(0, s.aterrizajes - LIMITES.aterrizajesSinReduccion);
+      var minima = s.tripulacionMinima && s.pilotos === 2;
+      if (minima) reduccion = exceso * LIMITES.reduccionPorAterrizaje;
+      var limiteTV = trip.tv - reduccion;
+      var detTV = s.pilotos + ' pilotos: TV máximo de ' + trip.tv / H + ' horas. ' +
+        s.aterrizajes + (s.aterrizajes === 1 ? ' aterrizaje' : ' aterrizajes') + '. ';
+      if (reduccion > 0) detTV += 'Se descuentan 30 min por cada aterrizaje sobre 5 (−' + hm(reduccion) + ') por ser tripulación mínima.';
+      else if (exceso > 0) detTV += 'No se aplica la reducción por aterrizajes: no es tripulación mínima.';
+      else detTV += 'Hasta 5 aterrizajes no hay reducción.';
+      if (s.pilotos > 2) detTV += ' Cada piloto no puede superar 8 h al mando de los controles (b)(2)(i)(A).';
+      controles.push({
+        id: 'tv', grupo: 'psv', titulo: 'Tiempo de vuelo (entre calzos)',
+        ref: reduccion > 0 ? '121.605(b)(2)(ii)' : '121.605(b)(1)(i)',
+        valor: s.tv, limite: limiteTV, estado: estado(s.tv, limiteTV), detalle: detTV
+      });
 
       /* --- Horas al mando --- */
       if (s.alMando != null && !isNaN(s.alMando)) {
@@ -596,6 +606,7 @@
     fechaHora: fechaHora,
     horaDelDia: horaDelDia,
     rangoPeriodo: rangoPeriodo,
-    DIA: DIA
+    DIA: DIA,
+    TRIPULACION: TRIPULACION
   };
 });

@@ -50,6 +50,51 @@ test('Extensión a 14 h por contingencia solo fuera del período nocturno', () =
   assert.equal(ctrl(D.evaluar(unVuelo, []), 'psv').limite, 12 * H);
 });
 
+test('Referencias de la extensión: inicio nocturno (b)(1)(iii) y restricción nocturna (b)(1)(i)', () => {
+  const inicio = psv('2026-03-02', '05:00', '18:30', [['06:00', '09:00'], ['14:00', '17:00']], { contingencia: true });
+  const c = ctrl(D.evaluar(inicio, []), 'psv');
+  assert.equal(c.limite, 12 * H);
+  assert.match(c.detalle, /se inició entre las 21:00 y las 06:00 \(b\)\(1\)\(iii\)/);
+
+  const toca = psv('2026-03-02', '08:00', '21:30', [['09:00', '11:00'], ['18:00', '21:00']], { contingencia: true });
+  const c2 = ctrl(D.evaluar(toca, []), 'psv');
+  assert.match(c2.detalle, /restricción nocturna es de 12 horas \(b\)\(1\)\(i\)/);
+  assert.doesNotMatch(c2.detalle, /\(a\)\(8\)/);
+});
+
+test('Límites por tripulación de (b)(1)(i): 3 pilotos 18/12 h, 4 pilotos 20/16 h', () => {
+  const tres = psv('2026-03-02', '06:00', '23:30', [['07:00', '13:00'], ['14:00', '20:30']], { pilotos: 3 });
+  const ev3 = D.evaluar(tres, []);
+  assert.equal(ctrl(ev3, 'psv').limite, 18 * H);
+  assert.equal(ctrl(ev3, 'psv').estado, 'atencion'); // 17:30 de 18:00
+  assert.equal(ctrl(ev3, 'tv').limite, 12 * H);
+  assert.equal(ctrl(ev3, 'tv').estado, 'excede'); // 12:30 de vuelo
+
+  const tresLargo = psv('2026-03-02', '06:00', '01:00', [['07:00', '12:00']], { pilotos: 3 });
+  assert.equal(ctrl(D.evaluar(tresLargo, []), 'psv').estado, 'excede'); // 19 h
+
+  const cuatro = psv('2026-03-02', '06:00', '01:00', [['07:00', '15:00'], ['16:00', '23:30']], { pilotos: 4 });
+  const ev4 = D.evaluar(cuatro, []);
+  assert.equal(ctrl(ev4, 'psv').limite, 20 * H);
+  assert.equal(ctrl(ev4, 'tv').limite, 16 * H);
+  assert.equal(ctrl(ev4, 'tv').estado, 'atencion'); // 15:30 de 16:00 (sobre el 90 %)
+});
+
+test('Con 3 o 4 pilotos no hay extensión ni reducción por aterrizajes', () => {
+  const legs = [['07:00', '08:00'], ['08:30', '09:30'], ['10:00', '11:00'], ['11:30', '12:30'],
+    ['13:00', '14:00'], ['14:30', '15:30'], ['16:00', '17:00']];
+  const s = psv('2026-03-02', '06:30', '17:30', legs, { pilotos: 3, contingencia: true });
+  const ev = D.evaluar(s, []);
+  assert.equal(ctrl(ev, 'psv').limite, 18 * H);
+  assert.match(ctrl(ev, 'psv').detalle, /no contempla extensión para 3 pilotos/);
+  assert.equal(ctrl(ev, 'tv').limite, 12 * H);
+});
+
+test('Registros antiguos: jornada especial equivale a 4 pilotos', () => {
+  assert.equal(psv('2026-03-02', '06:00', '10:00', [['07:00', '09:00']], { jornada: 'especial' }).pilotos, 4);
+  assert.equal(psv('2026-03-02', '06:00', '10:00', [['07:00', '09:00']], { jornada: 'ordinaria' }).pilotos, 2);
+});
+
 test('Servicio previo se suma al PSV', () => {
   const s = psv('2026-03-02', '10:00', '20:00', [['11:00', '13:00']], { servicioPrevio: 3 * H });
   const c = ctrl(D.evaluar(s, []), 'psv');
