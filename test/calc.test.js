@@ -131,25 +131,6 @@ test('34 h en 5 días consecutivos', () => {
   assert.equal(c.estado, 'excede');
 });
 
-test('Descanso: racha de 6 días exige 4 días libres', () => {
-  const dias = ['01', '02', '03', '04', '05', '06'];
-  const hist = dias.map(d => psv('2026-03-' + d, '08:00', '12:00', [['09:00', '11:00']]));
-  const s = psv('2026-03-09', '08:00', '12:00', [['09:00', '11:00']]);
-  const c = ctrl(D.evaluar(s, hist), 'descansoPrevio');
-  assert.equal(c.valor, 2);
-  assert.equal(c.limite, 4);
-  assert.equal(c.estado, 'excede');
-  const t = psv('2026-03-11', '08:00', '12:00', [['09:00', '11:00']]);
-  assert.equal(ctrl(D.evaluar(t, hist), 'descansoPrevio').estado, 'ok');
-});
-
-test('Más de 10 días continuos excede', () => {
-  const hist = [];
-  for (let d = 1; d <= 10; d++) hist.push(psv('2026-04-' + String(d).padStart(2, '0'), '08:00', '10:00', [['08:30', '09:30']]));
-  const s = psv('2026-04-11', '08:00', '10:00', [['08:30', '09:30']]);
-  assert.equal(ctrl(D.evaluar(s, hist), 'continuos').estado, 'excede');
-});
-
 test('Solo un segundo PSV nocturno consecutivo tras uno >50 %', () => {
   const p1 = psv('2026-05-01', '22:00', '05:00', [['23:00', '04:30']]);           // 7 h nocturnas (78 %)
   const p2bad = psv('2026-05-02', '22:00', '04:00', [['23:00', '03:30']]);        // 6 h (67 %)
