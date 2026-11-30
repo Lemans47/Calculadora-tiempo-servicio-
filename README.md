@@ -1,6 +1,6 @@
 # Calculadora DAN 121 — Tiempos de servicio
 
-Calculadora de **Tiempo de Vuelo (TV)**, **Período de Servicio de Vuelo (PSV)** y **períodos de descanso** de tripulantes de vuelo, según la DAN 121 (Ed. 3, Enm. 7, abril 2025), secciones 121.1 y 121.605 (a) y (b).
+Calculadora de **Tiempo de Vuelo (TV)**, **Período de Servicio de Vuelo (PSV)** de tripulantes de vuelo, según la DAN 121 (Ed. 3, Enm. 7, abril 2025), secciones 121.1 y 121.605 (a) y (b).
 
 ## Publicar en Vercel
 
@@ -38,7 +38,6 @@ Guarda cada servicio en el **registro** para calcular los acumulados. El registr
 | TV en 5 días consecutivos | 34 h | 121.605(b)(2)(i)(B) |
 | TV en 6 a 10 días consecutivos | 68 h | 121.605(b)(2)(i)(C) |
 | TV mes / trimestre / año calendario | 100 h / 270 h / 1.000 h | 121.605(b)(2)(i)(D–F) |
-| Descanso tras días continuos | hasta 5 días → 2 días; 6 a 10 días → 4 días | 121.605(a)(9) |
 
 Los criterios de interpretación están detallados al final de la página. No incluye límites de tripulantes de cabina ni disposiciones del Código del Trabajo. Es una herramienta de apoyo: verifica siempre con el texto vigente y con tu operador.
 

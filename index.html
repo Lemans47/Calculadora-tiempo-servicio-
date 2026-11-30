@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Calculadora DAN 121</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<meta name="description" content="Calcula tiempo de vuelo, PSV, restricción nocturna, acumulados y descansos de tripulantes de vuelo según la DAN 121 (121.605).">
+<meta name="description" content="Calcula tiempo de vuelo, PSV, restricción nocturna, y acumulados de tripulantes de vuelo según la DAN 121 (121.605).">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icons/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
@@ -235,18 +235,6 @@ input:hover, select:hover, textarea:hover { border-color: var(--muted); }
 .pill.info { color: var(--info); background: var(--info-bg); }
 .fill-ok { background: var(--ok); } .fill-atencion { background: var(--warn); } .fill-excede { background: var(--fail); } .fill-info { background: var(--info); }
 
-/* tira de días */
-.strip-wrap { overflow-x: auto; }
-.strip { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(46px, 1fr); gap: 4px; min-width: max-content; }
-.day { border: 1px solid var(--line); border-radius: 7px; padding: 6px 4px; text-align: center; display: grid; gap: 2px; background: var(--surface); }
-.day .dw { font-size: 0.66rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
-.day .dn { font-family: var(--f-display); font-size: 1.1rem; font-weight: 600; line-height: 1; }
-.day .dt { font-family: var(--f-mono); font-size: 0.68rem; color: var(--muted); }
-.day.work { background: var(--surface-2); }
-.day.work .dt { color: var(--ink); }
-.day.current { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
-.day.off .dt { color: var(--ok); }
-
 /* registro */
 .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; }
 table { border-collapse: collapse; width: 100%; font-size: 0.86rem; }
@@ -276,7 +264,7 @@ details.backup[open] summary { margin-bottom: 10px; }
   <header class="top">
     <div>
       <h1>Calculadora DAN 121</h1>
-      <p class="sub">Tiempo de Vuelo, Período de Servicio de Vuelo y descansos de tripulantes de vuelo según la sección 121.605.</p>
+      <p class="sub">Tiempo de Vuelo, y Período de Servicio de Vuelo de tripulantes de vuelo según la sección 121.605.</p>
     </div>
     <span class="badge-ref">DAN 121 · Ed. 3 · 121.605</span>
   </header>
@@ -392,11 +380,6 @@ details.backup[open] summary { margin-bottom: 10px; }
 
         <div class="group" style="margin-top:18px"><h3>Este período de servicio</h3><div id="g-psv"></div></div>
         <div class="group" style="margin-top:18px"><h3>Acumulados de tiempo de vuelo</h3><div id="g-acum"></div></div>
-        <div class="group" style="margin-top:18px">
-          <h3>Días de labores y descanso</h3>
-          <div class="strip-wrap" style="margin-top:12px"><div class="strip" id="strip"></div></div>
-          <div id="g-descanso"></div>
-        </div>
       </div>
     </section>
   </div>
@@ -406,7 +389,7 @@ details.backup[open] summary { margin-bottom: 10px; }
     <div class="panel-head">
       <div>
         <h2>Registro de servicios</h2>
-        <p class="hint">Los acumulados (5 días, 6–10 días, mes, trimestre, año y descansos) se calculan con lo que guardes aquí. Se conserva en este navegador.</p>
+        <p class="hint">Los acumulados (5 días, 6–10 días, mes, trimestre y año) se calculan con lo que guardes aquí. Se conserva en este navegador.</p>
       </div>
       <div class="actions" id="reg-actions">
         <button type="button" class="btn small" id="btn-ejemplo">Cargar ejemplo</button>
@@ -458,7 +441,6 @@ details.backup[open] summary { margin-bottom: 10px; }
       <li><strong>TV:</strong> suma de tramos entre calzos. 2 pilotos 8 h, 3 pilotos 12 h, 4 pilotos 16 h. Con 2 pilotos y tripulación mínima, se descuentan 30 min por cada aterrizaje sobre 5. Cada piloto, máximo 8 h al mando de los controles.</li>
       <li><strong>Período nocturno:</strong> porcentaje del tramo 21:00–06:00 cubierto por el PSV. Tras un PSV que supera el 50 %, solo se admite un segundo PSV nocturno consecutivo, de hasta 50 %. Se consideran consecutivos si no hay un día calendario libre entre ambos.</li>
       <li><strong>Acumulados:</strong> el TV de un tramo que cruza la medianoche se reparte entre ambos días. 34 h en cualquier ventana de 5 días; 68 h cuando la actividad dura de 6 a 10 días seguidos; 100 h por mes, 270 h por trimestre y 1.000 h por año calendario.</li>
-      <li><strong>Días de labores:</strong> cada día calendario que toca un período de servicio. Hasta 5 días seguidos exigen 2 días de descanso; de 6 a 10 días, 4 días.</li>
       <li>Herramienta de apoyo basada en el extracto de la DAN 121 (121.1 y 121.605 (a) y (b)). No incluye los límites de tripulantes de cabina ni el Código del Trabajo. Verifica siempre con el texto vigente y con tu operador.</li>
     </ul>
   </section>
@@ -733,8 +715,6 @@ details.backup[open] summary { margin-bottom: 10px; }
     renderTimeline(s);
     renderGrupo('g-psv', ev.controles.filter(function (c) { return c.grupo === 'psv'; }));
     renderGrupo('g-acum', ev.controles.filter(function (c) { return c.grupo === 'acum'; }));
-    renderGrupo('g-descanso', ev.controles.filter(function (c) { return c.grupo === 'descanso'; }));
-    renderTira(s, otros);
     guardar();
   }
 
@@ -814,24 +794,6 @@ details.backup[open] summary { margin-bottom: 10px; }
         '<div class="meter"><div class="val">' + valorTxt(c) + '</div>' + barra(c) + '</div>' +
         '</div>';
     }).join('');
-  }
-
-  function renderTira(s, otros) {
-    var todos = otros.concat([s]);
-    var mapa = D.tvPorDia(todos);
-    var trab = {};
-    todos.forEach(function (x) { x.dias.forEach(function (d) { trab[d] = true; }); });
-    var actual = {};
-    s.dias.forEach(function (d) { actual[d] = true; });
-    var d0 = s.dias[0] - 10, d1 = s.dias[s.dias.length - 1] + 4;
-    var html = '';
-    for (var d = d0; d <= d1; d++) {
-      var dt = new Date(d * D.DIA * 60000);
-      var cls = 'day' + (trab[d] ? ' work' : ' off') + (actual[d] ? ' current' : '');
-      var tv = mapa[d] ? hm(mapa[d]) : (trab[d] ? '0:00' : 'libre');
-      html += '<div class="' + cls + '" title="' + D.fechaLarga(d) + '"><span class="dw">' + DIAS[dt.getUTCDay()] + '</span><span class="dn">' + dt.getUTCDate() + '</span><span class="dt">' + tv + '</span></div>';
-    }
-    $('strip').innerHTML = html;
   }
 
   /* ---------- registro ---------- */

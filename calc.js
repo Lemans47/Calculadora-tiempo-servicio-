@@ -1,6 +1,6 @@
 /*
  * Motor de cálculo DAN 121 — 121.605
- * Tiempo de Vuelo (TV), Período de Servicio de Vuelo (PSV) y Períodos de Descanso
+ * Tiempo de Vuelo (TV) y Período de Servicio de Vuelo (PSV)
  * de Tripulantes de Vuelo (pilotos).
  *
  * Todas las horas se manejan como minutos. Las fechas/horas ingresadas se tratan
@@ -32,9 +32,6 @@
     nocheDuracion: 9 * H,
     aterrizajesSinReduccion: 5,    // (b)(2)(ii)
     reduccionPorAterrizaje: 30,
-    descansoHasta5: 2,             // (a)(9)
-    descansoHasta10: 4,
-    diasContinuosMax: 10,
     umbralAviso: 0.9               // se avisa al llegar al 90 % de un límite
   };
 
@@ -303,10 +300,6 @@
     return { desde: a, hasta: b, dias: b - a + 1 };
   }
 
-  function descansoRequerido(dias) {
-    return dias <= 5 ? LIMITES.descansoHasta5 : LIMITES.descansoHasta10;
-  }
-
   function estado(valor, limite) {
     if (valor > limite) return 'excede';
     if (valor >= limite * LIMITES.umbralAviso) return 'atencion';
@@ -424,13 +417,13 @@
         id: 'tv10', grupo: 'acum', titulo: 'TV en ' + (r.dias > 10 ? '10' : r.dias) + ' días de actividad consecutiva',
         ref: '121.605(b)(2)(i)(C)', valor: peor10.valor, limite: LIMITES.tv10dias,
         estado: estado(peor10.valor, LIMITES.tv10dias),
-        detalle: 'Racha de ' + r.dias + ' días (' + fechaLarga(r.desde) + ' – ' + fechaLarga(r.hasta) + '). Además, ninguna ventana de 5 días puede superar 34 h.'
+        detalle: 'Actividad de ' + r.dias + ' días seguidos (' + fechaLarga(r.desde) + ' – ' + fechaLarga(r.hasta) + '). Además, ninguna ventana de 5 días puede superar 34 h.'
       });
     } else {
       controles.push({
         id: 'tv10', grupo: 'acum', titulo: 'TV en 6 a 10 días de actividad consecutiva',
         ref: '121.605(b)(2)(i)(C)', valor: suma(mapaTV, r.desde, r.hasta), limite: LIMITES.tv10dias, estado: 'info',
-        detalle: 'No aplica: la racha actual es de ' + r.dias + (r.dias === 1 ? ' día.' : ' días.')
+        detalle: 'No aplica: la actividad seguida actual es de ' + r.dias + (r.dias === 1 ? ' día.' : ' días.')
       });
     }
 
@@ -438,9 +431,6 @@
     controles.push(peorPeriodo(s, mapaTV, 'mes'));
     controles.push(peorPeriodo(s, mapaTV, 'trimestre'));
     controles.push(peorPeriodo(s, mapaTV, 'anio'));
-
-    /* --- Días continuos y descanso --- */
-    controles = controles.concat(controlDescanso(r, set));
 
     var peor = controles.reduce(function (acc, c) {
       var rango = { ok: 0, info: 0, atencion: 1, excede: 2 };
@@ -537,57 +527,6 @@
       id: tipo, grupo: 'acum', titulo: titulo, ref: ref, valor: peor.valor, limite: limite,
       estado: estado(peor.valor, limite), detalle: 'Período: ' + peor.rango.nombre + '.'
     };
-  }
-
-  function controlDescanso(r, set) {
-    var out = [];
-    var c = {
-      id: 'continuos', grupo: 'descanso', titulo: 'Días continuos de labores', ref: '121.605(a)(9)',
-      valor: r.dias, limite: LIMITES.diasContinuosMax, unidad: 'dias',
-      estado: r.dias > LIMITES.diasContinuosMax ? 'excede' : r.dias >= 9 ? 'atencion' : 'ok',
-      detalle: 'Racha del ' + fechaLarga(r.desde) + ' al ' + fechaLarga(r.hasta) + '. ' +
-        (r.dias > LIMITES.diasContinuosMax ? 'La norma contempla labores continuas hasta 10 días.'
-          : 'Al terminar corresponde un descanso mínimo de ' + descansoRequerido(r.dias) + ' días.')
-    };
-    out.push(c);
-
-    // descanso antes de la racha
-    var prev = null;
-    for (var d = r.desde - 1; d >= r.desde - 400; d--) { if (set[d]) { prev = d; break; } }
-    if (prev != null) {
-      var rp = racha(set, prev);
-      var gap = r.desde - prev - 1;
-      var req = descansoRequerido(rp.dias);
-      out.push({
-        id: 'descansoPrevio', grupo: 'descanso', titulo: 'Descanso previo a esta racha', ref: '121.605(a)(9)',
-        valor: gap, limite: req, unidad: 'dias', minimo: true,
-        estado: gap < req ? 'excede' : 'ok',
-        detalle: 'La racha anterior fue de ' + rp.dias + (rp.dias === 1 ? ' día' : ' días') + ' (hasta el ' + fechaLarga(rp.hasta) +
-          '): exige al menos ' + req + ' días de descanso; hubo ' + gap + '.'
-      });
-    }
-
-    // descanso posterior
-    var next = null;
-    for (var e = r.hasta + 1; e <= r.hasta + 400; e++) { if (set[e]) { next = e; break; } }
-    var reqDesp = descansoRequerido(r.dias);
-    var libre = r.hasta + reqDesp + 1;
-    if (next != null) {
-      var gap2 = next - r.hasta - 1;
-      out.push({
-        id: 'descansoPosterior', grupo: 'descanso', titulo: 'Descanso posterior a esta racha', ref: '121.605(a)(9)',
-        valor: gap2, limite: reqDesp, unidad: 'dias', minimo: true,
-        estado: gap2 < reqDesp ? 'excede' : 'ok',
-        detalle: 'Próximo servicio registrado: ' + fechaLarga(next) + '. Exige ' + reqDesp + ' días de descanso; hay ' + gap2 + '.'
-      });
-    } else {
-      out.push({
-        id: 'proximoDia', grupo: 'descanso', titulo: 'Próximo día disponible', ref: '121.605(a)(9)',
-        valor: null, limite: null, estado: 'info', texto: fechaLarga(libre),
-        detalle: 'Si la racha termina el ' + fechaLarga(r.hasta) + ', corresponden ' + reqDesp + ' días de descanso.'
-      });
-    }
-    return out;
   }
 
   return {
