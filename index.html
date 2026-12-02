@@ -246,6 +246,10 @@ td.num, th.num { text-align: right; }
 .pd-table { max-width: 420px; }
 .pd-table td:last-child, .pd-table th:last-child { text-align: right; }
 .pd-table tbody tr:last-child td { border-bottom: 0; }
+.pd-table tr.on td { background: color-mix(in srgb, var(--accent) 16%, transparent); font-weight: 600; }
+.pd-table tr.on td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+.pd-res { margin: 14px 0 0; }
+.pd-res strong { font-family: var(--f-display); font-size: 1.25rem; font-weight: 600; }
 td .route { font-family: var(--f-mono); font-size: 0.8rem; }
 .empty { padding: 26px; text-align: center; color: var(--muted); }
 .notice { border: 1px dashed var(--accent); border-radius: 8px; padding: 10px 14px; font-size: 0.86rem; display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; justify-content: space-between; }
@@ -370,6 +374,7 @@ details.backup[open] summary { margin-bottom: 10px; }
             <div class="readout"><div class="k">Nocturno</div><div class="v" id="r-night"></div></div>
           </div>
         </div>
+        <p class="pd-res" id="r-pd"></p>
 
         <div class="timeline" style="margin-top:16px">
           <div class="tl-track" id="tl-track"></div>
@@ -391,27 +396,14 @@ details.backup[open] summary { margin-bottom: 10px; }
   <section class="panel">
     <div>
       <h2>Tabla PSV – Período de Descanso</h2>
-      <p class="hint">Período de Descanso (PD) que corresponde según la duración del Período de Servicio de Vuelo (PSV).</p>
+      <p class="hint">Período de Descanso (PD) que corresponde según la duración del Período de Servicio de Vuelo (PSV). Si el PSV pasa de la hora exacta, aunque sea 1 minuto, se usa la fila siguiente: 10:27 → fila de 11 horas. Se marca la fila del PSV que estás calculando.</p>
     </div>
     <div class="table-wrap pd-table">
       <table>
         <thead>
           <tr><th>PSV</th><th>PD</th></tr>
         </thead>
-        <tbody>
-          <tr><td>7 horas o menos</td><td>10 horas</td></tr>
-          <tr><td>8 horas</td><td>12 horas</td></tr>
-          <tr><td>9 horas</td><td>13 horas</td></tr>
-          <tr><td>10 horas</td><td>14 horas</td></tr>
-          <tr><td>11 horas</td><td>15 horas</td></tr>
-          <tr><td>12 horas</td><td>15 horas</td></tr>
-          <tr><td>13 horas</td><td>16 horas</td></tr>
-          <tr><td>14 horas</td><td>17 horas</td></tr>
-          <tr><td>15 horas</td><td>17 horas</td></tr>
-          <tr><td>16 horas</td><td>18 horas</td></tr>
-          <tr><td>17 horas</td><td>19 horas</td></tr>
-          <tr><td>18 horas</td><td>20 horas</td></tr>
-          <tr><td>19 horas</td><td>22 horas</td></tr>
+        <tbody id="pd-body">
         </tbody>
       </table>
     </div>
@@ -734,6 +726,7 @@ details.backup[open] summary { margin-bottom: 10px; }
     if (!errs.length && s.fin < s.piernas[s.piernas.length - 1].llegada) errs.push('El término del PSV es anterior a la llegada del último tramo.');
     if (!errs.length && s.psv > 24 * 60) errs.push('El PSV supera las 24 horas: revisa las horas.');
 
+    renderDescanso(errs.length ? null : s.psv + s.servicioPrevio);
     $('res-errors').hidden = !errs.length;
     $('res-body').hidden = !!errs.length;
     if (errs.length) {
@@ -749,6 +742,24 @@ details.backup[open] summary { margin-bottom: 10px; }
     renderGrupo('g-psv', ev.controles.filter(function (c) { return c.grupo === 'psv'; }));
     renderGrupo('g-acum', ev.controles.filter(function (c) { return c.grupo === 'acum'; }));
     guardar();
+  }
+
+  function renderTablaPD() {
+    $('pd-body').innerHTML = D.TABLA_PD.map(function (f, i) {
+      return '<tr><td>' + (i === 0 ? f[0] + ' horas o menos' : f[0] + ' horas') + '</td><td>' + f[1] + ' horas</td></tr>';
+    }).join('');
+  }
+
+  function renderDescanso(psv) {
+    var d = psv === null ? null : D.descanso(psv);
+    Array.prototype.forEach.call($('pd-body').rows, function (tr, i) { tr.classList.toggle('on', !!d && d.fila === i); });
+    if (psv === null) { $('r-pd').textContent = ''; return; }
+    if (!d) {
+      $('r-pd').innerHTML = 'Descanso: PSV de ' + hm(psv) + ', fuera de la tabla PSV–PD (máximo 19 horas).';
+      return;
+    }
+    var fila = d.fila === 0 ? '7 horas o menos' : d.psvHoras + ' horas';
+    $('r-pd').innerHTML = 'Descanso mínimo: <strong>' + d.pd / 60 + ' horas</strong> · PSV ' + hm(psv) + ' → fila de ' + fila + '.';
   }
 
   function renderVeredicto(ev) {
@@ -1031,6 +1042,7 @@ details.backup[open] summary { margin-bottom: 10px; }
   }
 
   /* ---------- inicio ---------- */
+  renderTablaPD();
   var saved = cargar();
   if (saved && Array.isArray(saved.registro)) {
     state.registro = saved.registro;

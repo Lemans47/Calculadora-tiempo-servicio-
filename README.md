@@ -38,6 +38,7 @@ Guarda cada servicio en el **registro** para calcular los acumulados. El registr
 | TV en 5 días consecutivos | 34 h | 121.605(b)(2)(i)(B) |
 | TV en 6 a 10 días consecutivos | 68 h | 121.605(b)(2)(i)(C) |
 | TV mes / trimestre / año calendario | 100 h / 270 h / 1.000 h | 121.605(b)(2)(i)(D–F) |
+| Período de Descanso según el PSV | Tabla PSV–PD (7 h o menos → 10 h … 19 h → 22 h); un PSV que pasa de la hora exacta usa la fila siguiente | Tabla PSV–PD |
 
 Los criterios de interpretación están detallados al final de la página. No incluye límites de tripulantes de cabina ni disposiciones del Código del Trabajo. Es una herramienta de apoyo: verifica siempre con el texto vigente y con tu operador.
 

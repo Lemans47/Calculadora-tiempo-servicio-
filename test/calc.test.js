@@ -193,3 +193,15 @@ test('Una hora que retrocede poco es un error, no el día siguiente', () => {
   assert.equal(n.errores, undefined);
   assert.equal(n.tv, 115);
 });
+
+test('Tabla PSV–PD: cualquier minuto sobre la hora pasa a la fila siguiente', () => {
+  const pd = (h, m) => D.descanso(h * H + m);
+  assert.equal(pd(5, 0).pd, 10 * H);      // 7 horas o menos
+  assert.equal(pd(7, 0).pd, 10 * H);
+  assert.equal(pd(7, 1).pd, 12 * H);      // pasa a 8 h
+  assert.equal(pd(10, 27).psvHoras, 11);  // 10:27 → fila de 11 h
+  assert.equal(pd(10, 27).pd, 15 * H);
+  assert.equal(pd(12, 0).pd, 15 * H);
+  assert.equal(pd(19, 0).pd, 22 * H);
+  assert.equal(pd(19, 1), null);          // fuera de la tabla
+});
