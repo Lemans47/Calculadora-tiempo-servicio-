@@ -243,6 +243,9 @@ th { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.08em; color
 tbody tr:last-child td { border-bottom: 0; }
 tbody tr.editing { background: var(--surface-2); }
 td.num, th.num { text-align: right; }
+.pd-table { max-width: 420px; }
+.pd-table td:last-child, .pd-table th:last-child { text-align: right; }
+.pd-table tbody tr:last-child td { border-bottom: 0; }
 td .route { font-family: var(--f-mono); font-size: 0.8rem; }
 .empty { padding: 26px; text-align: center; color: var(--muted); }
 .notice { border: 1px dashed var(--accent); border-radius: 8px; padding: 10px 14px; font-size: 0.86rem; display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; justify-content: space-between; }
@@ -383,6 +386,36 @@ details.backup[open] summary { margin-bottom: 10px; }
       </div>
     </section>
   </div>
+
+  <!-- TABLA PSV–PD -->
+  <section class="panel">
+    <div>
+      <h2>Tabla PSV – Período de Descanso</h2>
+      <p class="hint">Período de Descanso (PD) que corresponde según la duración del Período de Servicio de Vuelo (PSV).</p>
+    </div>
+    <div class="table-wrap pd-table">
+      <table>
+        <thead>
+          <tr><th>PSV</th><th>PD</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>7 horas o menos</td><td>10 horas</td></tr>
+          <tr><td>8 horas</td><td>12 horas</td></tr>
+          <tr><td>9 horas</td><td>13 horas</td></tr>
+          <tr><td>10 horas</td><td>14 horas</td></tr>
+          <tr><td>11 horas</td><td>15 horas</td></tr>
+          <tr><td>12 horas</td><td>15 horas</td></tr>
+          <tr><td>13 horas</td><td>16 horas</td></tr>
+          <tr><td>14 horas</td><td>17 horas</td></tr>
+          <tr><td>15 horas</td><td>17 horas</td></tr>
+          <tr><td>16 horas</td><td>18 horas</td></tr>
+          <tr><td>17 horas</td><td>19 horas</td></tr>
+          <tr><td>18 horas</td><td>20 horas</td></tr>
+          <tr><td>19 horas</td><td>22 horas</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
 
   <!-- REGISTRO -->
   <section class="panel">
