@@ -17,13 +17,13 @@ Es un sitio estático, sin compilación:
 - **iPhone / iPad (Safari):** Compartir → *Agregar a pantalla de inicio*. Se abre sin barras del navegador.
 - **Android (Chrome):** aparece el botón *Instalar app* en la página (o menú ⋮ → *Instalar app*). Se abre a pantalla completa.
 
-Una vez abierta, funciona sin conexión. El registro queda guardado en el teléfono; usa *Respaldo del registro → Guardar archivo* para copiarlo a Archivos, Drive o correo.
+Una vez abierta, funciona sin conexión. Los datos del formulario quedan guardados en el teléfono hasta que pulses *Borrar datos*.
 
 ## Uso
 
 Abre la app (o `index.html` en el navegador). Ingresa la fecha, la hora de presentación, los tramos con sus horas de calzos y el término del PSV. Las horas son correlativas: si una hora es menor que la anterior se asume el día siguiente.
 
-Guarda cada servicio en el **registro** para calcular los acumulados. El registro se conserva en el navegador y se puede respaldar o importar como texto JSON.
+La app calcula un PSV a la vez: no guarda un registro de servicios ni calcula acumulados de varios días. *Borrar datos* deja el formulario en blanco.
 
 ## Qué verifica
 
@@ -33,11 +33,8 @@ Guarda cada servicio en el **registro** para calcular los acumulados. El registr
 | Extensión (solo 2 pilotos) | 14 h con contingencia y ≥2 vuelos; no si se inició entre 21:00 y 06:00 ni si toca ese período (restricción nocturna 12 h) | 121.605(a)(8), (b)(1)(i), (b)(1)(iii) |
 | Servicio previo + PSV | ≤ límite del PSV | 121.605(b)(1)(vii) |
 | TV por PSV | 2 pilotos 8 h · 3 pilotos 12 h · 4 pilotos 16 h; con 2 pilotos y tripulación mínima, −30 min por aterrizaje sobre 5 | 121.605(b)(1)(i), (b)(2)(ii) |
-| Horas al mando de controles | 8 h | 121.1 |
-| PSV nocturnos consecutivos | tras uno >50 % del período nocturno, solo un segundo de ≤50 % | 121.605(b)(1)(v) |
-| TV en 5 días consecutivos | 34 h | 121.605(b)(2)(i)(B) |
-| TV en 6 a 10 días consecutivos | 68 h | 121.605(b)(2)(i)(C) |
-| TV mes / trimestre / año calendario | 100 h / 270 h / 1.000 h | 121.605(b)(2)(i)(D–F) |
+| Período nocturno | porcentaje del período 21:00–06:00 cubierto por el PSV (informativo) | 121.605(b)(1)(v) |
+| Período de Descanso según el PSV | Tabla PSV–PD (7 h o menos → 10 h … 19 h → 22 h); un PSV que pasa de la hora exacta usa la fila siguiente | Tabla PSV–PD |
 
 Los criterios de interpretación están detallados al final de la página. No incluye límites de tripulantes de cabina ni disposiciones del Código del Trabajo. Es una herramienta de apoyo: verifica siempre con el texto vigente y con tu operador.
 

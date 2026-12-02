@@ -68,6 +68,19 @@
     return h * H + mi;
   }
 
+  /* Tabla PSV – Período de Descanso. Cada fila: [PSV en horas, PD en horas].
+     Un PSV que pasa de la hora exacta, aunque sea 1 minuto, usa la fila siguiente
+     (10:27 → fila de 11 h). La primera fila cubre "7 horas o menos". */
+  var TABLA_PD = [[7, 10], [8, 12], [9, 13], [10, 14], [11, 15], [12, 15], [13, 16],
+    [14, 17], [15, 17], [16, 18], [17, 19], [18, 20], [19, 22]];
+
+  function descanso(psvMin) {
+    var horas = Math.max(TABLA_PD[0][0], Math.ceil(psvMin / H));
+    var i = horas - TABLA_PD[0][0];
+    if (i >= TABLA_PD.length) return null; // fuera de la tabla
+    return { fila: i, psvHoras: TABLA_PD[i][0], pd: TABLA_PD[i][1] * H };
+  }
+
   function hm(min) {
     if (min == null || isNaN(min)) return '—';
     var s = min < 0 ? '-' : '';
@@ -546,6 +559,8 @@
     horaDelDia: horaDelDia,
     rangoPeriodo: rangoPeriodo,
     DIA: DIA,
-    TRIPULACION: TRIPULACION
+    TRIPULACION: TRIPULACION,
+    TABLA_PD: TABLA_PD,
+    descanso: descanso
   };
 });

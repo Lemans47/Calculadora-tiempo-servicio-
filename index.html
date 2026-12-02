@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Calculadora DAN 121</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<meta name="description" content="Calcula tiempo de vuelo, PSV, restricción nocturna, y acumulados de tripulantes de vuelo según la DAN 121 (121.605).">
+<meta name="description" content="Calcula tiempo de vuelo, PSV, restricción nocturna y período de descanso de tripulantes de vuelo según la DAN 121 (121.605).">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icons/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
@@ -22,7 +22,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
 <style>
-/* Layout: panel de cabina — formulario a la izquierda, lectura de límites a la derecha, registro abajo */
+/* Layout: panel de cabina — formulario a la izquierda, lectura de límites a la derecha, tabla PSV–PD abajo */
 :root {
   --bg: #eef1f5;
   --surface: #ffffff;
@@ -235,26 +235,22 @@ input:hover, select:hover, textarea:hover { border-color: var(--muted); }
 .pill.info { color: var(--info); background: var(--info-bg); }
 .fill-ok { background: var(--ok); } .fill-atencion { background: var(--warn); } .fill-excede { background: var(--fail); } .fill-info { background: var(--info); }
 
-/* registro */
+/* tablas */
 .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; }
 table { border-collapse: collapse; width: 100%; font-size: 0.86rem; }
 th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); white-space: nowrap; vertical-align: middle; }
 th { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); background: var(--surface-2); font-weight: 600; }
 tbody tr:last-child td { border-bottom: 0; }
-tbody tr.editing { background: var(--surface-2); }
 td.num, th.num { text-align: right; }
 .pd-table { max-width: 420px; }
 .pd-table td:last-child, .pd-table th:last-child { text-align: right; }
 .pd-table tbody tr:last-child td { border-bottom: 0; }
-td .route { font-family: var(--f-mono); font-size: 0.8rem; }
-.empty { padding: 26px; text-align: center; color: var(--muted); }
-.notice { border: 1px dashed var(--accent); border-radius: 8px; padding: 10px 14px; font-size: 0.86rem; display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; justify-content: space-between; }
-.confirm { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 0.86rem; }
+.pd-table tr.on td { background: color-mix(in srgb, var(--accent) 16%, transparent); font-weight: 600; }
+.pd-table tr.on td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+.pd-res { margin: 14px 0 0; }
+.pd-res strong { font-family: var(--f-display); font-size: 1.25rem; font-weight: 600; }
 .msg { font-size: 0.84rem; color: var(--muted); }
 .msg.ok { color: var(--ok); } .msg.bad { color: var(--fail); }
-
-details.backup summary { cursor: pointer; font-weight: 600; font-size: 0.9rem; }
-details.backup[open] summary { margin-bottom: 10px; }
 
 .criteria { font-size: 0.86rem; color: var(--muted); display: grid; gap: 8px; }
 .criteria ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; max-width: 95ch; }
@@ -285,7 +281,6 @@ details.backup[open] summary { margin-bottom: 10px; }
     <form class="panel" id="form" autocomplete="off" novalidate>
       <div class="panel-head">
         <h2 id="form-title">Período de servicio</h2>
-        <button type="button" class="btn ghost small" id="btn-nuevo">Nuevo PSV</button>
       </div>
 
       <div class="fields fecha-hora">
@@ -329,11 +324,6 @@ details.backup[open] summary { margin-bottom: 10px; }
           <input type="text" id="f-prev" inputmode="numeric" maxlength="5" autocomplete="off" class="dur" placeholder="0:00">
           <span class="hint">Período de servicio (actividad asignada por el operador, ajena al vuelo) cumplido antes de este PSV. La suma de ambos no puede superar el límite del PSV · (b)(1)(vii). Vacío si no hubo.</span>
         </div>
-        <div class="field full">
-          <label for="f-mando">Horas al mando de controles por piloto (h:mm, opcional)</label>
-          <input type="text" id="f-mando" inputmode="numeric" maxlength="5" autocomplete="off" class="dur" placeholder="h:mm">
-          <span class="hint">Tiempo que un mismo piloto estuvo a los mandos en este PSV. Máximo 8:00 y no más que el TV · 121.1. Escribe solo números: 6 = 6:00, 130 = 1:30, 0645 = 6:45.</span>
-        </div>
       </div>
 
       <label class="check" for="f-min">
@@ -348,8 +338,7 @@ details.backup[open] summary { margin-bottom: 10px; }
       </label>
 
       <div class="actions">
-        <button type="submit" class="btn primary" id="btn-save">Guardar en el registro</button>
-        <button type="button" class="btn ghost" id="btn-cancel" hidden>Cancelar edición</button>
+        <button type="button" class="btn danger" id="btn-borrar">Borrar datos</button>
       </div>
       <p class="msg" id="form-msg" role="status"></p>
     </form>
@@ -370,6 +359,7 @@ details.backup[open] summary { margin-bottom: 10px; }
             <div class="readout"><div class="k">Nocturno</div><div class="v" id="r-night"></div></div>
           </div>
         </div>
+        <p class="pd-res" id="r-pd"></p>
 
         <div class="timeline" style="margin-top:16px">
           <div class="tl-track" id="tl-track"></div>
@@ -382,7 +372,6 @@ details.backup[open] summary { margin-bottom: 10px; }
         </div>
 
         <div class="group" style="margin-top:18px"><h3>Este período de servicio</h3><div id="g-psv"></div></div>
-        <div class="group" style="margin-top:18px"><h3>Acumulados de tiempo de vuelo</h3><div id="g-acum"></div></div>
       </div>
     </section>
   </div>
@@ -391,79 +380,17 @@ details.backup[open] summary { margin-bottom: 10px; }
   <section class="panel">
     <div>
       <h2>Tabla PSV – Período de Descanso</h2>
-      <p class="hint">Período de Descanso (PD) que corresponde según la duración del Período de Servicio de Vuelo (PSV).</p>
+      <p class="hint">Período de Descanso (PD) que corresponde según la duración del Período de Servicio de Vuelo (PSV). Si el PSV pasa de la hora exacta, aunque sea 1 minuto, se usa la fila siguiente: 10:27 → fila de 11 horas. Se marca la fila del PSV que estás calculando.</p>
     </div>
     <div class="table-wrap pd-table">
       <table>
         <thead>
           <tr><th>PSV</th><th>PD</th></tr>
         </thead>
-        <tbody>
-          <tr><td>7 horas o menos</td><td>10 horas</td></tr>
-          <tr><td>8 horas</td><td>12 horas</td></tr>
-          <tr><td>9 horas</td><td>13 horas</td></tr>
-          <tr><td>10 horas</td><td>14 horas</td></tr>
-          <tr><td>11 horas</td><td>15 horas</td></tr>
-          <tr><td>12 horas</td><td>15 horas</td></tr>
-          <tr><td>13 horas</td><td>16 horas</td></tr>
-          <tr><td>14 horas</td><td>17 horas</td></tr>
-          <tr><td>15 horas</td><td>17 horas</td></tr>
-          <tr><td>16 horas</td><td>18 horas</td></tr>
-          <tr><td>17 horas</td><td>19 horas</td></tr>
-          <tr><td>18 horas</td><td>20 horas</td></tr>
-          <tr><td>19 horas</td><td>22 horas</td></tr>
+        <tbody id="pd-body">
         </tbody>
       </table>
     </div>
-  </section>
-
-  <!-- REGISTRO -->
-  <section class="panel">
-    <div class="panel-head">
-      <div>
-        <h2>Registro de servicios</h2>
-        <p class="hint">Los acumulados (5 días, 6–10 días, mes, trimestre y año) se calculan con lo que guardes aquí. Se conserva en este navegador.</p>
-      </div>
-      <div class="actions" id="reg-actions">
-        <button type="button" class="btn small" id="btn-ejemplo">Cargar ejemplo</button>
-        <button type="button" class="btn small danger" id="btn-vaciar">Vaciar registro</button>
-      </div>
-    </div>
-    <div class="confirm" id="confirm-vaciar" hidden>
-      <span>¿Borrar todos los servicios del registro?</span>
-      <button type="button" class="btn small danger" id="btn-vaciar-si">Sí, borrar</button>
-      <button type="button" class="btn small ghost" id="btn-vaciar-no">Cancelar</button>
-    </div>
-    <div class="notice" id="ejemplo-notice" hidden>
-      <span>Estás viendo <strong>datos de ejemplo</strong>, no un rol real. Vacía el registro para empezar con tus vuelos.</span>
-      <button type="button" class="btn small" id="btn-vaciar-ej">Vaciar y empezar</button>
-    </div>
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr><th>Estado</th><th>Fecha</th><th>Servicio</th><th>Ruta</th><th class="num">PSV</th><th class="num">TV</th><th class="num">Ldg</th><th class="num">Noche</th><th>Tripulación</th><th></th></tr>
-        </thead>
-        <tbody id="reg-body"></tbody>
-      </table>
-    </div>
-
-    <details class="backup">
-      <summary>Respaldo del registro</summary>
-      <div style="display:grid;gap:10px">
-        <p class="hint">Guarda el registro como archivo o como texto. Para recuperarlo, abre el archivo o pega el texto y pulsa Importar texto.</p>
-        <div class="actions">
-          <button type="button" class="btn small primary" id="btn-descargar">Guardar archivo</button>
-          <label class="btn small" for="f-archivo" style="font-weight:500;color:var(--ink);font-size:0.82rem;letter-spacing:0">Abrir archivo</label>
-          <input type="file" id="f-archivo" accept=".json,application/json,text/plain" hidden>
-        </div>
-        <textarea id="backup-text" aria-label="Respaldo en formato JSON" spellcheck="false"></textarea>
-        <div class="actions">
-          <button type="button" class="btn small" id="btn-copiar">Copiar texto</button>
-          <button type="button" class="btn small" id="btn-importar">Importar texto</button>
-        </div>
-        <p class="msg" id="backup-msg" role="status"></p>
-      </div>
-    </details>
   </section>
 
   <section class="panel criteria">
@@ -471,9 +398,8 @@ details.backup[open] summary { margin-bottom: 10px; }
     <ul>
       <li><strong>PSV:</strong> desde la presentación hasta el término indicado. Según la tabla de 121.605(b)(1)(i): 2 pilotos 12 h, 3 pilotos 18 h, 4 pilotos 20 h. Solo con 2 pilotos, con contingencia y dos o más vuelos, se admite la extensión de 2 h (14 h, (a)(8)). No procede si el PSV se inició entre 21:00 y 06:00 ((b)(1)(iii)) ni si toca ese período, porque la restricción nocturna de 2 pilotos es de 12 h ((b)(1)(i)).</li>
       <li><strong>Servicio previo:</strong> un período de servicio (actividad asignada por el operador, ajena al vuelo) seguido de un PSV: la suma de ambos no puede superar el límite del PSV ((b)(1)(vii)).</li>
-      <li><strong>TV:</strong> suma de tramos entre calzos. 2 pilotos 8 h, 3 pilotos 12 h, 4 pilotos 16 h. Con 2 pilotos y tripulación mínima, se descuentan 30 min por cada aterrizaje sobre 5. Cada piloto, máximo 8 h al mando de los controles.</li>
-      <li><strong>Período nocturno:</strong> porcentaje del tramo 21:00–06:00 cubierto por el PSV. Tras un PSV que supera el 50 %, solo se admite un segundo PSV nocturno consecutivo, de hasta 50 %. Se consideran consecutivos si no hay un día calendario libre entre ambos.</li>
-      <li><strong>Acumulados:</strong> el TV de un tramo que cruza la medianoche se reparte entre ambos días. 34 h en cualquier ventana de 5 días; 68 h cuando la actividad dura de 6 a 10 días seguidos; 100 h por mes, 270 h por trimestre y 1.000 h por año calendario.</li>
+      <li><strong>TV:</strong> suma de tramos entre calzos. 2 pilotos 8 h, 3 pilotos 12 h, 4 pilotos 16 h. Con 2 pilotos y tripulación mínima, se descuentan 30 min por cada aterrizaje sobre 5.</li>
+      <li><strong>Período nocturno:</strong> porcentaje del tramo 21:00–06:00 cubierto por el PSV.</li>
       <li>Herramienta de apoyo basada en el extracto de la DAN 121 (121.1 y 121.605 (a) y (b)). No incluye los límites de tripulantes de cabina ni el Código del Trabajo. Verifica siempre con el texto vigente y con tu operador.</li>
     </ul>
   </section>
@@ -488,11 +414,9 @@ details.backup[open] summary { margin-bottom: 10px; }
   var KEY = 'dan121.calculadora.v1';
   var $ = function (id) { return document.getElementById(id); };
 
-  var state = { registro: [], editando: null, ejemplo: false };
-
   /* ---------- almacenamiento ---------- */
   function guardar() {
-    try { localStorage.setItem(KEY, JSON.stringify({ registro: state.registro, ejemplo: state.ejemplo, borrador: leerFormulario() })); } catch (e) {}
+    try { localStorage.setItem(KEY, JSON.stringify({ borrador: leerFormulario() })); } catch (e) {}
   }
   function cargar() {
     try { var raw = localStorage.getItem(KEY); return raw ? JSON.parse(raw) : null; } catch (e) { return null; }
@@ -500,7 +424,6 @@ details.backup[open] summary { margin-bottom: 10px; }
 
   /* ---------- utilidades ---------- */
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-  function uid() { return 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
   function parseDur(str) {
     str = String(str || '').trim();
     if (!str) return null;
@@ -559,7 +482,7 @@ details.backup[open] summary { margin-bottom: 10px; }
       });
     });
     return {
-      id: state.editando || '__actual__',
+      id: '__actual__',
       fecha: $('f-fecha').value,
       presentacion: $('f-pres').value,
       fin: $('f-fin').value,
@@ -569,8 +492,7 @@ details.backup[open] summary { margin-bottom: 10px; }
       contingencia: $('f-cont').checked,
       servicioPrevio: parseDur($('f-prev').value) || 0,
       servicioPrevioTxt: $('f-prev').value,
-      alMando: parseDur($('f-mando').value),
-      alMandoTxt: $('f-mando').value
+      alMando: null
     };
   }
   function escribirFormulario(e) {
@@ -583,23 +505,12 @@ details.backup[open] summary { margin-bottom: 10px; }
     $('f-min').checked = e.tripulacionMinima !== false;
     $('f-cont').checked = !!e.contingencia;
     $('f-prev').value = e.servicioPrevioTxt != null ? e.servicioPrevioTxt : (e.servicioPrevio ? durTxt(e.servicioPrevio) : '');
-    $('f-mando').value = e.alMandoTxt != null ? e.alMandoTxt : (e.alMando != null ? durTxt(e.alMando) : '');
     $('legs').querySelectorAll('.leg:not(.leg-head)').forEach(function (r) { r.remove(); });
     (e.tramos && e.tramos.length ? e.tramos : [{}]).forEach(function (t) { $('legs').appendChild(filaTramo(t)); });
     numerar();
   }
 
-  function limpiarEntrada(e) {
-    var c = JSON.parse(JSON.stringify(e));
-    delete c.servicioPrevioTxt; delete c.alMandoTxt;
-    return c;
-  }
-
   /* ---------- render de resultados ---------- */
-  function construirRegistro(excluirId) {
-    return state.registro.filter(function (e) { return e.id !== excluirId; }).map(D.construir).filter(function (s) { return !s.errores; });
-  }
-
   /* Día calculado de cada tramo y del término del PSV */
   var MES3 = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
   function diaCorto(t) {
@@ -719,12 +630,8 @@ details.backup[open] summary { margin-bottom: 10px; }
     var entrada = leerFormulario();
     if (D.secuencia) renderDias(entrada);
     var errs = [];
-    ['f-prev', 'f-mando'].forEach(function (id) {
-      var el = $(id);
-      marcar(el, el !== document.activeElement && isNaN(parseDur(el.value)));
-    });
+    marcar($('f-prev'), $('f-prev') !== document.activeElement && isNaN(parseDur($('f-prev').value)));
     if (isNaN(entrada.servicioPrevio)) errs.push('El servicio previo debe tener el formato h:mm.');
-    if (entrada.alMando !== null && isNaN(entrada.alMando)) errs.push('Las horas al mando deben tener el formato h:mm.');
     var s = D.construir(entrada);
     if (s.errores) errs = errs.concat(s.errores);
     if (!errs.length && s.esVuelo) {
@@ -734,6 +641,7 @@ details.backup[open] summary { margin-bottom: 10px; }
     if (!errs.length && s.fin < s.piernas[s.piernas.length - 1].llegada) errs.push('El término del PSV es anterior a la llegada del último tramo.');
     if (!errs.length && s.psv > 24 * 60) errs.push('El PSV supera las 24 horas: revisa las horas.');
 
+    renderDescanso(errs.length ? null : s.psv + s.servicioPrevio);
     $('res-errors').hidden = !errs.length;
     $('res-body').hidden = !!errs.length;
     if (errs.length) {
@@ -742,13 +650,33 @@ details.backup[open] summary { margin-bottom: 10px; }
       return;
     }
 
-    var otros = construirRegistro(state.editando);
-    var ev = D.evaluar(s, otros);
+    // Sin registro de servicios: solo se evalúan los controles de este PSV (sin acumulados).
+    var ev = D.evaluar(s, []);
+    ev.controles = ev.controles.filter(function (c) { return c.grupo === 'psv'; });
+    var RANGO = { ok: 0, info: 0, atencion: 1, excede: 2 };
+    ev.resultado = ev.controles.reduce(function (acc, c) { return RANGO[c.estado] > RANGO[acc] ? c.estado : acc; }, 'ok');
     renderVeredicto(ev);
     renderTimeline(s);
     renderGrupo('g-psv', ev.controles.filter(function (c) { return c.grupo === 'psv'; }));
-    renderGrupo('g-acum', ev.controles.filter(function (c) { return c.grupo === 'acum'; }));
     guardar();
+  }
+
+  function renderTablaPD() {
+    $('pd-body').innerHTML = D.TABLA_PD.map(function (f, i) {
+      return '<tr><td>' + (i === 0 ? f[0] + ' horas o menos' : f[0] + ' horas') + '</td><td>' + f[1] + ' horas</td></tr>';
+    }).join('');
+  }
+
+  function renderDescanso(psv) {
+    var d = psv === null ? null : D.descanso(psv);
+    Array.prototype.forEach.call($('pd-body').rows, function (tr, i) { tr.classList.toggle('on', !!d && d.fila === i); });
+    if (psv === null) { $('r-pd').textContent = ''; return; }
+    if (!d) {
+      $('r-pd').innerHTML = 'Descanso: PSV de ' + hm(psv) + ', fuera de la tabla PSV–PD (máximo 19 horas).';
+      return;
+    }
+    var fila = d.fila === 0 ? '7 horas o menos' : d.psvHoras + ' horas';
+    $('r-pd').innerHTML = 'Descanso mínimo: <strong>' + d.pd / 60 + ' horas</strong> · PSV ' + hm(psv) + ' → fila de ' + fila + '.';
   }
 
   function renderVeredicto(ev) {
@@ -761,7 +689,7 @@ details.backup[open] summary { margin-bottom: 10px; }
     var why;
     if (malos.length) why = 'Revisa: ' + malos.map(function (c) { return c.titulo.toLowerCase(); }).join(', ') + '.';
     else if (obs.length) why = 'Cerca del límite o con condiciones: ' + obs.map(function (c) { return c.titulo.toLowerCase(); }).join(', ') + '.';
-    else why = 'Todos los límites de 121.605 se cumplen con el registro actual.';
+    else why = 'Todos los límites de 121.605 se cumplen para este PSV.';
     $('v-why').textContent = why;
     $('r-psv').textContent = hm(s.psv + s.servicioPrevio);
     $('r-tv').textContent = hm(s.tv);
@@ -829,218 +757,26 @@ details.backup[open] summary { margin-bottom: 10px; }
     }).join('');
   }
 
-  /* ---------- registro ---------- */
-  function renderRegistro() {
-    var construidos = state.registro.map(D.construir);
-    var validos = construidos.filter(function (s) { return !s.errores; });
-    var filas = construidos.map(function (s, i) { return { s: s, e: state.registro[i] }; })
-      .sort(function (a, b) { return (b.s.inicio || 0) - (a.s.inicio || 0); });
-    if (!filas.length) {
-      $('reg-body').innerHTML = '<tr><td colspan="10" class="empty">Aún no hay servicios guardados. Completa el formulario y pulsa <strong>Guardar en el registro</strong>.</td></tr>';
-    } else {
-      $('reg-body').innerHTML = filas.map(function (f) {
-        var s = f.s, e = f.e;
-        if (s.errores) {
-          return '<tr><td><span class="pill excede">Error</span></td><td colspan="8">' + esc(s.errores[0]) + '</td><td>' + botones(e.id) + '</td></tr>';
-        }
-        var ev = D.evaluar(s, validos);
-        var ruta = s.piernas.map(function (p, i) { return (i === 0 ? (p.origen || '···') : '') + '–' + (p.destino || '···'); }).join('');
-        return '<tr' + (state.editando === e.id ? ' class="editing"' : '') + '>' +
-          '<td><span class="pill ' + ev.resultado + '">' + ETIQUETA[ev.resultado] + '</span></td>' +
-          '<td class="mono">' + esc(e.fecha) + '</td>' +
-          '<td class="mono">' + hm(D.horaDelDia(s.inicio)) + '–' + hm(D.horaDelDia(s.fin)) + '</td>' +
-          '<td><span class="route">' + esc(ruta) + '</span></td>' +
-          '<td class="num mono">' + hm(s.psv + s.servicioPrevio) + '</td>' +
-          '<td class="num mono">' + hm(s.tv) + '</td>' +
-          '<td class="num mono">' + s.aterrizajes + '</td>' +
-          '<td class="num mono">' + Math.round(s.nochePct * 100) + '%</td>' +
-          '<td>' + s.pilotos + ' pilotos' + (s.contingencia ? ' · cont.' : '') + '</td>' +
-          '<td>' + botones(e.id) + '</td></tr>';
-      }).join('');
-    }
-    $('ejemplo-notice').hidden = !(state.ejemplo && state.registro.length);
-    $('btn-save').textContent = state.editando ? 'Actualizar servicio' : 'Guardar en el registro';
-    $('btn-cancel').hidden = !state.editando;
-    $('form-title').textContent = state.editando ? 'Editando servicio' : 'Período de servicio';
-  }
-  function botones(id) {
-    return '<div class="actions" style="flex-wrap:nowrap"><button type="button" class="btn small" data-edit="' + esc(id) + '">Editar</button>' +
-      '<button type="button" class="btn small ghost danger" data-del="' + esc(id) + '">Eliminar</button></div>';
-  }
-
-  $('reg-body').addEventListener('click', function (ev) {
-    var b = ev.target.closest('button');
-    if (!b) return;
-    if (b.dataset.edit) {
-      var e = state.registro.find(function (x) { return x.id === b.dataset.edit; });
-      if (!e) return;
-      state.editando = e.id;
-      escribirFormulario(e);
-      $('form-msg').textContent = '';
-      renderRegistro(); actualizar();
-      $('form').scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-    if (b.dataset.del) {
-      state.registro = state.registro.filter(function (x) { return x.id !== b.dataset.del; });
-      if (state.editando === b.dataset.del) { state.editando = null; }
-      renderRegistro(); actualizar();
-    }
-  });
-
-  $('form').addEventListener('submit', function (ev) {
-    ev.preventDefault();
-    var entrada = leerFormulario();
-    var s = D.construir(entrada);
-    if (s.errores || !s.esVuelo) {
-      $('form-msg').className = 'msg bad';
-      $('form-msg').textContent = 'Completa la fecha, la presentación y al menos un tramo antes de guardar.';
-      return;
-    }
-    var limpio = limpiarEntrada(entrada);
-    if (state.editando) {
-      limpio.id = state.editando;
-      state.registro = state.registro.map(function (x) { return x.id === state.editando ? limpio : x; });
-      $('form-msg').textContent = 'Servicio del ' + entrada.fecha + ' actualizado.';
-    } else {
-      limpio.id = uid();
-      state.registro.push(limpio);
-      $('form-msg').textContent = 'Servicio del ' + entrada.fecha + ' guardado en el registro.';
-    }
-    $('form-msg').className = 'msg ok';
-    state.editando = null;
-    nuevoDesde(entrada);
-    renderRegistro(); actualizar();
-  });
-
   function nuevoDesde(prev) {
     var f = prev && prev.fecha ? D.diaISO(D.dia(D.parseFecha(prev.fecha)) + 1) : new Date().toISOString().slice(0, 10);
     escribirFormulario({ fecha: f, presentacion: '', fin: '', tramos: [{}], pilotos: 2, tripulacionMinima: true });
   }
 
-  $('btn-nuevo').addEventListener('click', function () {
-    state.editando = null;
-    var ult = state.registro.slice().sort(function (a, b) { return a.fecha < b.fecha ? 1 : -1; })[0];
-    nuevoDesde(ult);
+  $('form').addEventListener('submit', function (ev) { ev.preventDefault(); });
+  $('btn-borrar').addEventListener('click', function () {
+    nuevoDesde(null);
     $('form-msg').textContent = '';
-    renderRegistro(); actualizar();
-  });
-  $('btn-cancel').addEventListener('click', function () {
-    state.editando = null; nuevoDesde(null); $('form-msg').textContent = ''; renderRegistro(); actualizar();
+    actualizar();
   });
   $('btn-add-leg').addEventListener('click', function () { agregarTramo(); actualizar(); });
   $('form').addEventListener('input', actualizar);
   $('form').addEventListener('change', actualizar);
 
-  function vaciar() {
-    state.registro = []; state.ejemplo = false; state.editando = null;
-    $('confirm-vaciar').hidden = true;
-    nuevoDesde(null);
-    renderRegistro(); actualizar();
-  }
-  $('btn-vaciar').addEventListener('click', function () { $('confirm-vaciar').hidden = false; });
-  $('btn-vaciar-no').addEventListener('click', function () { $('confirm-vaciar').hidden = true; });
-  $('btn-vaciar-si').addEventListener('click', vaciar);
-  $('btn-vaciar-ej').addEventListener('click', vaciar);
-  $('btn-ejemplo').addEventListener('click', function () { cargarEjemplo(); renderRegistro(); actualizar(); });
-
-  /* ---------- respaldo ---------- */
-  function textoRespaldo() { return JSON.stringify({ formato: 'dan121-registro', version: 1, registro: state.registro }, null, 1); }
-  document.querySelector('details.backup').addEventListener('toggle', function () {
-    if (this.open) $('backup-text').value = textoRespaldo();
-  });
-  $('btn-copiar').addEventListener('click', function () {
-    var txt = textoRespaldo();
-    $('backup-text').value = txt;
-    var ok = function () { $('backup-msg').className = 'msg ok'; $('backup-msg').textContent = 'Respaldo copiado: ' + state.registro.length + ' servicios.'; };
-    var fallo = function () {
-      $('backup-text').focus(); $('backup-text').select();
-      $('backup-msg').className = 'msg'; $('backup-msg').textContent = 'Texto seleccionado: cópialo con Ctrl+C o Copiar.';
-    };
-    try { navigator.clipboard.writeText(txt).then(ok, fallo); } catch (e) { fallo(); }
-  });
-  function importar(texto) {
-    try {
-      var data = JSON.parse(texto);
-      var reg = Array.isArray(data) ? data : data.registro;
-      if (!Array.isArray(reg)) throw new Error();
-      reg = reg.filter(function (e) { return e && e.fecha && Array.isArray(e.tramos); })
-        .map(function (e) { e = limpiarEntrada(e); e.id = e.id || uid(); return e; });
-      state.registro = reg; state.ejemplo = false; state.editando = null;
-      $('backup-msg').className = 'msg ok';
-      $('backup-msg').textContent = 'Importados ' + reg.length + ' servicios.';
-      renderRegistro(); actualizar();
-    } catch (e) {
-      $('backup-msg').className = 'msg bad';
-      $('backup-msg').textContent = 'No se pudo leer el respaldo. Usa un archivo o texto guardado desde esta calculadora.';
-    }
-  }
-  $('btn-importar').addEventListener('click', function () { importar($('backup-text').value); });
-  $('f-archivo').addEventListener('change', function () {
-    var f = this.files && this.files[0];
-    if (!f) return;
-    var r = new FileReader();
-    r.onload = function () { importar(String(r.result)); };
-    r.readAsText(f);
-    this.value = '';
-  });
-  $('btn-descargar').addEventListener('click', function () {
-    var txt = textoRespaldo();
-    var nombre = 'dan121-registro-' + new Date().toISOString().slice(0, 10) + '.json';
-    var listo = function () { $('backup-msg').className = 'msg ok'; $('backup-msg').textContent = 'Respaldo guardado: ' + state.registro.length + ' servicios.'; };
-    var descargar = function () {
-      var url = URL.createObjectURL(new Blob([txt], { type: 'application/json' }));
-      var a = document.createElement('a');
-      a.href = url; a.download = nombre;
-      document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
-      listo();
-    };
-    // En iPhone y Android instalados, la hoja de compartir permite guardar en Archivos, Drive, correo, etc.
-    try {
-      var file = new File([txt], nombre, { type: 'application/json' });
-      if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        navigator.share({ files: [file], title: 'Registro DAN 121' }).then(listo, function (err) {
-          if (err && err.name !== 'AbortError') descargar();
-        });
-        return;
-      }
-    } catch (e) {}
-    descargar();
-  });
-
-  /* ---------- ejemplo ---------- */
-  function cargarEjemplo() {
-    var L = function (o, d, s, l) { return { origen: o, destino: d, salida: s, llegada: l }; };
-    var base = { pilotos: 2, tripulacionMinima: true, contingencia: false, servicioPrevio: 0, alMando: null };
-    var ej = [
-      { fecha: '2026-11-02', presentacion: '05:30', fin: '13:05', tramos: [L('SCL', 'CJC', '06:30', '08:40'), L('CJC', 'SCL', '09:25', '11:30'), L('SCL', 'LSC', '12:00', '12:50')] },
-      { fecha: '2026-11-03', presentacion: '06:15', fin: '15:20', tramos: [L('LSC', 'SCL', '07:15', '08:05'), L('SCL', 'IQQ', '09:00', '11:30'), L('IQQ', 'SCL', '12:15', '14:50')] },
-      { fecha: '2026-11-04', presentacion: '11:00', fin: '19:10', tramos: [L('SCL', 'PMC', '12:00', '13:45'), L('PMC', 'PUQ', '14:30', '16:40'), L('PUQ', 'SCL', '17:20', '18:40')] },
-      { fecha: '2026-11-05', presentacion: '07:00', fin: '12:40', tramos: [L('SCL', 'CCP', '08:00', '09:05'), L('CCP', 'SCL', '10:00', '11:05'), L('SCL', 'LSC', '11:30', '12:20')] },
-      { fecha: '2026-11-09', presentacion: '05:45', fin: '12:15', tramos: [L('SCL', 'ANF', '06:45', '08:50'), L('ANF', 'SCL', '09:40', '11:45')] },
-      { fecha: '2026-11-10', presentacion: '13:00', fin: '21:55', tramos: [L('SCL', 'IQQ', '14:00', '16:30'), L('IQQ', 'ARI', '17:10', '17:55'), L('ARI', 'SCL', '18:40', '21:25')] },
-      { fecha: '2026-11-11', presentacion: '21:30', fin: '06:35', tramos: [L('SCL', 'PUQ', '22:30', '01:55'), L('PUQ', 'SCL', '02:45', '06:05')] }
-    ];
-    state.registro = ej.map(function (e, i) { return Object.assign({ id: 'ej' + i }, base, e); });
-    state.ejemplo = true;
-    state.editando = null;
-    escribirFormulario(Object.assign({}, base, {
-      fecha: '2026-11-13', presentacion: '06:00', fin: '17:15',
-      tramos: [L('SCL', 'PMC', '07:00', '08:45'), L('PMC', 'PUQ', '09:30', '11:40'), L('PUQ', 'PMC', '12:30', '14:15'), L('PMC', 'SCL', '15:00', '16:45')]
-    }));
-  }
-
   /* ---------- inicio ---------- */
+  renderTablaPD();
   var saved = cargar();
-  if (saved && Array.isArray(saved.registro)) {
-    state.registro = saved.registro;
-    state.ejemplo = !!saved.ejemplo;
-    if (saved.borrador) { var b = saved.borrador; b.id = undefined; escribirFormulario(b); }
-    else nuevoDesde(null);
-  } else {
-    cargarEjemplo();
-  }
-  renderRegistro();
+  if (saved && saved.borrador) escribirFormulario(saved.borrador);
+  else nuevoDesde(null);
   actualizar();
 
   /* ---------- app instalable ---------- */
