@@ -21,7 +21,7 @@ Una vez abierta, funciona sin conexión. Los datos del formulario quedan guardad
 
 ## Uso
 
-Abre la app (o `index.html` en el navegador). Ingresa la fecha, la hora de presentación, los tramos con sus horas de calzos y el término del PSV. Las horas son correlativas: si una hora es menor que la anterior se asume el día siguiente.
+Abre la app (o `index.html` en el navegador). Ingresa la fecha, la hora de inicio del PSV (flota NB: 01:00 antes de la salida; flota WB: 01:25 antes), los tramos con sus horas de calzos y el término del PSV. Las horas son correlativas: si una hora es menor que la anterior se asume el día siguiente.
 
 La app calcula un PSV a la vez: no guarda un registro de servicios ni calcula acumulados de varios días. *Borrar datos* deja el formulario en blanco.
 
@@ -30,7 +30,7 @@ La app calcula un PSV a la vez: no guarda un registro de servicios ni calcula ac
 | Control | Límite | Referencia |
 |---|---|---|
 | PSV según tripulación | 2 pilotos 12 h · 3 pilotos 18 h · 4 pilotos 20 h | 121.605(b)(1)(i) |
-| Extensión (solo 2 pilotos) | 14 h con contingencia y ≥2 vuelos; no si se inició entre 21:00 y 06:00 ni si toca ese período (restricción nocturna 12 h) | 121.605(a)(8), (b)(1)(i), (b)(1)(iii) |
+| Extensión (solo 2 pilotos) | 14 h con contingencia y ≥2 vuelos; no si el PSV se inició entre 21:00 y 06:00 | 121.605(a)(8), (b)(1)(iii) |
 | TV por PSV | 2 pilotos 8 h · 3 pilotos 12 h · 4 pilotos 16 h; con 2 pilotos y tripulación mínima, −30 min por aterrizaje sobre 5 | 121.605(b)(1)(i), (b)(2)(ii) |
 | Período nocturno | porcentaje del período 21:00–06:00 cubierto por el PSV (informativo) | 121.605(b)(1)(v) |
 | Período de Descanso según el PSV | Tabla PSV–PD (7 h o menos → 10 h … 19 h → 22 h); un PSV que pasa de la hora exacta usa la fila siguiente | Tabla PSV–PD |

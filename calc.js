@@ -36,11 +36,11 @@
   };
 
   /* 121.605(b)(1)(i): límites según la tripulación de vuelo.
-     Solo la de 2 pilotos admite extensión (2 h) y tiene restricción nocturna (12 h). */
+     Solo la de 2 pilotos admite extensión (2 h). */
   var TRIPULACION = {
-    2: { psv: 12 * H, tv: 8 * H, extension: 2 * H, restriccionNocturna: 12 * H },
-    3: { psv: 18 * H, tv: 12 * H, extension: 0, restriccionNocturna: null },
-    4: { psv: 20 * H, tv: 16 * H, extension: 0, restriccionNocturna: null }
+    2: { psv: 12 * H, tv: 8 * H, extension: 2 * H },
+    3: { psv: 18 * H, tv: 12 * H, extension: 0 },
+    4: { psv: 20 * H, tv: 16 * H, extension: 0 }
   };
 
   // Registros antiguos guardaban 'jornada' ordinaria/especial: especial equivale a 4 pilotos (PSV 20 h).
@@ -143,7 +143,7 @@
   function construir(entrada) {
     var errores = [];
     var base = parseFecha(entrada.fecha);
-    if (base == null) errores.push('Falta la fecha de presentación.');
+    if (base == null) errores.push('Falta la fecha.');
     var tramos = (entrada.tramos || []).filter(function (t) {
       return t && (t.salida || t.llegada);
     });
@@ -157,7 +157,7 @@
     if (tieneFin) secuencia.push({ k: 'fin', v: entrada.fin });
 
     function nombreDe(s) {
-      return s.k === 'presentacion' ? 'la presentación'
+      return s.k === 'presentacion' ? 'el inicio'
         : s.k === 'fin' ? 'el término del PSV'
         : (s.k === 'salida' ? 'la salida' : 'la llegada') + ' del tramo ' + (s.i + 1);
     }
@@ -175,8 +175,9 @@
       var u = ubicar(prev, h, base);
       if (u.atras) {
         var txt = nombreDe(s);
-        errores.push(txt.charAt(0).toUpperCase() + txt.slice(1) + ' (' + hm(h) + ') es anterior a ' +
-          nombreDe(prevPaso) + ' (' + hm(horaDelDia(prev)) + ').');
+        var ant = nombreDe(prevPaso);
+        errores.push(txt.charAt(0).toUpperCase() + txt.slice(1) + ' (' + hm(h) + ') es anterior ' +
+          (ant.indexOf('el ') === 0 ? 'al ' + ant.slice(3) : 'a ' + ant) + ' (' + hm(horaDelDia(prev)) + ').');
       }
       abs.push(u.t);
       prev = u.t;
@@ -345,7 +346,6 @@
           var motivos = [];
           if (s.aterrizajes < 2) motivos.push('el PSV debe comprender dos o más vuelos (a)(8)');
           if (s.inicioNocturno) motivos.push('el PSV se inició entre las 21:00 y las 06:00 (b)(1)(iii)');
-          else if (s.nocheTotal > 0) motivos.push('el PSV toca el período nocturno 21:00–06:00, cuya restricción nocturna es de ' + trip.restriccionNocturna / H + ' horas (b)(1)(i)');
           if (motivos.length) {
             detallePSV += ' No procede la extensión a 14 h: ' + motivos.join('; ') + '.';
           } else {

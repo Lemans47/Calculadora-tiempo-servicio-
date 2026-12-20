@@ -35,31 +35,37 @@ test('Reducción de 30 min por aterrizaje sobre 5 solo con tripulación mínima'
   assert.equal(ctrl(D.evaluar(r, []), 'tv').limite, 8 * H);
 });
 
-test('Extensión a 14 h por contingencia solo fuera del período nocturno', () => {
+test('Extensión a 14 h por contingencia salvo que el PSV se inicie entre 21:00 y 06:00', () => {
   const ok = psv('2026-03-02', '07:00', '20:30', [['08:00', '11:00'], ['16:00', '19:00']], { contingencia: true });
   const c = ctrl(D.evaluar(ok, []), 'psv');
   assert.equal(c.limite, 14 * H);
   assert.equal(c.estado, 'atencion');
 
+  // Se inicia de día y termina dentro del período nocturno: la extensión procede
   const noche = psv('2026-03-02', '08:00', '21:30', [['09:00', '11:00'], ['18:00', '21:00']], { contingencia: true });
   const c2 = ctrl(D.evaluar(noche, []), 'psv');
-  assert.equal(c2.limite, 12 * H);
-  assert.equal(c2.estado, 'excede');
+  assert.equal(c2.limite, 14 * H);
+  assert.equal(c2.estado, 'atencion');
 
   const unVuelo = psv('2026-03-02', '07:00', '20:00', [['08:00', '11:00']], { contingencia: true });
   assert.equal(ctrl(D.evaluar(unVuelo, []), 'psv').limite, 12 * H);
 });
 
-test('Referencias de la extensión: inicio nocturno (b)(1)(iii) y restricción nocturna (b)(1)(i)', () => {
+test('Referencias de la extensión: inicio nocturno (b)(1)(iii); tocar la noche no la impide (a)(8)', () => {
   const inicio = psv('2026-03-02', '05:00', '18:30', [['06:00', '09:00'], ['14:00', '17:00']], { contingencia: true });
   const c = ctrl(D.evaluar(inicio, []), 'psv');
   assert.equal(c.limite, 12 * H);
   assert.match(c.detalle, /se inició entre las 21:00 y las 06:00 \(b\)\(1\)\(iii\)/);
 
+  const inicio2130 = psv('2026-03-02', '21:30', '09:00', [['22:30', '01:00'], ['06:00', '08:30']], { contingencia: true });
+  const c3 = ctrl(D.evaluar(inicio2130, []), 'psv');
+  assert.equal(c3.limite, 12 * H);
+  assert.match(c3.detalle, /se inició entre las 21:00 y las 06:00 \(b\)\(1\)\(iii\)/);
+
   const toca = psv('2026-03-02', '08:00', '21:30', [['09:00', '11:00'], ['18:00', '21:00']], { contingencia: true });
   const c2 = ctrl(D.evaluar(toca, []), 'psv');
-  assert.match(c2.detalle, /restricción nocturna es de 12 horas \(b\)\(1\)\(i\)/);
-  assert.doesNotMatch(c2.detalle, /\(a\)\(8\)/);
+  assert.equal(c2.ref, '121.605(a)(8)');
+  assert.doesNotMatch(c2.detalle, /restricción nocturna/);
 });
 
 test('Límites por tripulación de (b)(1)(i): 3 pilotos 18/12 h, 4 pilotos 20/16 h', () => {
@@ -158,6 +164,8 @@ test('Mes calendario: 100 h', () => {
 test('Errores de formato', () => {
   const s = D.construir({ fecha: '2026-03-02', presentacion: '25:00', tramos: [{ salida: '08:00', llegada: '' }] });
   assert.ok(s.errores.length >= 2);
+  assert.equal(s.errores[0], 'Revisa el inicio (formato HH:MM, 24 horas).');
+  assert.equal(D.construir({ fecha: '', presentacion: '08:00', tramos: [] }).errores[0], 'Falta la fecha.');
 });
 
 test('secuencia ubica cada tramo en su día, aun con campos vacíos', () => {
@@ -185,6 +193,9 @@ test('Una hora que retrocede poco es un error, no el día siguiente', () => {
   const sq = D.secuencia(e);
   assert.equal(sq.atras.fin, true);
   assert.equal(D.dia(sq.fin), D.dia(D.parseFecha('2026-11-13')));
+  // Salida antes que el inicio
+  const i = D.construir({ fecha: '2026-11-13', presentacion: '08:00', tramos: [{ salida: '07:00', llegada: '09:00' }] });
+  assert.equal(i.errores[0], 'La salida del tramo 1 (07:00) es anterior al inicio (08:00).');
   // Llegada antes que la salida
   const r = D.construir({ fecha: '2026-11-13', presentacion: '06:00', tramos: [{ salida: '10:00', llegada: '09:30' }] });
   assert.match(r.errores[0], /llegada del tramo 1 \(09:30\) es anterior a la salida del tramo 1/);

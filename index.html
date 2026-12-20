@@ -108,9 +108,10 @@ header.top .sub { color: var(--muted); max-width: 60ch; margin-top: 6px; }
 
 /* formulario */
 .fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.field { display: grid; gap: 4px; min-width: 0; }
+.field { display: grid; gap: 4px; min-width: 0; align-content: start; }
 .field.full { grid-column: 1 / -1; }
 .fields.fecha-hora { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+.fields.fecha-hora .hhmm { min-height: 44px; } /* misma altura que la fecha */
 label, .label { font-size: 0.78rem; font-weight: 600; color: var(--muted); letter-spacing: 0.02em; }
 .hint { font-size: 0.78rem; color: var(--muted); }
 input[type="date"], input[type="time"], input[type="text"], select, textarea {
@@ -279,17 +280,18 @@ td.num, th.num { text-align: right; }
     <!-- FORMULARIO -->
     <form class="panel" id="form" autocomplete="off" novalidate>
       <div class="panel-head">
-        <h2 id="form-title">Período de servicio</h2>
+        <h2 id="form-title">PSV</h2>
       </div>
 
       <div class="fields fecha-hora">
         <div class="field">
-          <label for="f-fecha">Fecha de presentación</label>
+          <label for="f-fecha">Fecha</label>
           <input type="date" id="f-fecha" required>
         </div>
         <div class="field">
-          <label for="f-pres">Presentación</label>
-          <input type="text" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="hh:mm" class="hhmm" id="f-pres" required>
+          <label for="f-pres">Inicio</label>
+          <input type="text" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="hh:mm" class="hhmm" id="f-pres" required aria-describedby="f-pres-hint">
+          <span class="hint" id="f-pres-hint">Flota NB: 01:00 antes de la salida.<br>Flota WB: 01:25 antes de la salida.</span>
         </div>
         <div class="field full">
           <span class="label">Tripulación de vuelo · 121.605(b)(1)(i)</span>
@@ -328,7 +330,7 @@ td.num, th.num { text-align: right; }
       <label class="check" for="f-cont">
         <input type="checkbox" id="f-cont">
         <span>Contingencia: meteorología, emergencia médica, MEL o seguridad</span>
-        <span class="hint">Solo con 2 pilotos: permite extender el PSV de 12 a 14 h si tiene dos o más vuelos y no toca el período 21:00–06:00.</span>
+        <span class="hint">Solo con 2 pilotos: permite extender el PSV de 12 a 14 h si tiene dos o más vuelos y no se ha iniciado entre las 21:00 y las 06:00.</span>
       </label>
 
       <div class="actions">
@@ -390,7 +392,7 @@ td.num, th.num { text-align: right; }
   <section class="panel criteria">
     <h2 style="color:var(--ink)">Criterios aplicados</h2>
     <ul>
-      <li><strong>PSV:</strong> desde la presentación hasta el término indicado. Según la tabla de 121.605(b)(1)(i): 2 pilotos 12 h, 3 pilotos 18 h, 4 pilotos 20 h. Solo con 2 pilotos, con contingencia y dos o más vuelos, se admite la extensión de 2 h (14 h, (a)(8)). No procede si el PSV se inició entre 21:00 y 06:00 ((b)(1)(iii)) ni si toca ese período, porque la restricción nocturna de 2 pilotos es de 12 h ((b)(1)(i)).</li>
+      <li><strong>PSV:</strong> desde el inicio hasta el término indicado. Según la tabla de 121.605(b)(1)(i): 2 pilotos 12 h, 3 pilotos 18 h, 4 pilotos 20 h. Solo con 2 pilotos, con contingencia y dos o más vuelos, se admite la extensión de 2 h (14 h, (a)(8)). No procede si el PSV se inició entre las 21:00 y las 06:00 ((b)(1)(iii)).</li>
       <li><strong>TV:</strong> suma de tramos entre calzos. 2 pilotos 8 h, 3 pilotos 12 h, 4 pilotos 16 h. Con 2 pilotos y tripulación mínima, se descuentan 30 min por cada aterrizaje sobre 5.</li>
       <li><strong>Período nocturno:</strong> porcentaje del tramo 21:00–06:00 cubierto por el PSV.</li>
     </ul>
@@ -500,7 +502,7 @@ td.num, th.num { text-align: right; }
   }
   function chipDias(t, base) {
     var n = D.dia(t) - base;
-    return n > 0 ? ' <span class="plus" title="Días después de la presentación">+' + n + (n === 1 ? ' día' : ' días') + '</span>' : '';
+    return n > 0 ? ' <span class="plus" title="Días después de la fecha">+' + n + (n === 1 ? ' día' : ' días') + '</span>' : '';
   }
   function marcar(el, malo) { el.classList.toggle('bad', !!malo); el.setAttribute('aria-invalid', malo ? 'true' : 'false'); }
   function formatoMalo(el) { return !!el.value && D.parseHora(el.value) == null && el !== document.activeElement; }
@@ -517,7 +519,7 @@ td.num, th.num { text-align: right; }
       marcar(inL, at.llegada || formatoMalo(inL));
       var html = '';
       if (at.salida) {
-        html = '<span class="warn">La salida es anterior a la hora previa (' + (i ? 'llegada del tramo ' + i : 'presentación') + ').</span>';
+        html = '<span class="warn">La salida es anterior a la hora previa (' + (i ? 'llegada del tramo ' + i : 'inicio') + ').</span>';
       } else if (at.llegada) {
         html = '<span class="warn">La llegada es anterior a la salida.</span>';
       } else if (t.salida != null) {
